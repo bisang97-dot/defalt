@@ -1,0 +1,1045 @@
+<title>법인차량 운행일지</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: mobile-first single column (max 560px) with a fixed bottom tab bar; admin views widen to 1200px. */
+:root {
+  --bg: #F3F5F8; --surface: #FFFFFF; --surface-2: #F7F8FA; --line: #E3E7ED; --line-strong: #C9D0DA;
+  --fg: #111827; --fg-2: #4B5563; --accent: #1D4ED8; --accent-weak: #EAF0FE; --accent-fg: #FFFFFF;
+  --ok: #15803D; --ok-weak: #E3F5E9; --warn: #9A3412; --warn-weak: #FFF3E6; --warn-line: #F6C79A;
+  --banner: #1E3A8A; --banner-fg: #FFFFFF; --banner-2: #DBE6FF;
+  --font: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1320; --surface: #171E2E; --surface-2: #1D2638; --line: #2A3448; --line-strong: #3A4660;
+  --fg: #E8ECF4; --fg-2: #A7B0C2; --accent: #7EA6FF; --accent-weak: #1E2B4A; --accent-fg: #0E1320;
+  --ok: #6FD39A; --ok-weak: #15301F; --warn: #FFB27A; --warn-weak: #3A2614; --warn-line: #6B4523;
+  --banner: #23345F; --banner-fg: #F3F6FF; --banner-2: #BFD0FF; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0E1320; --surface: #171E2E; --surface-2: #1D2638; --line: #2A3448; --line-strong: #3A4660;
+  --fg: #E8ECF4; --fg-2: #A7B0C2; --accent: #7EA6FF; --accent-weak: #1E2B4A; --accent-fg: #0E1320;
+  --ok: #6FD39A; --ok-weak: #15301F; --warn: #FFB27A; --warn-weak: #3A2614; --warn-line: #6B4523;
+  --banner: #23345F; --banner-fg: #F3F6FF; --banner-2: #BFD0FF; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+.wrap.wide { max-width: 1200px; }
+h1 { font-size: 21px; margin: 0; text-wrap: balance; }
+h2 { font-size: 15px; margin: 0; }
+.sub { color: var(--fg-2); font-size: 13px; }
+.tiny { color: var(--fg-2); font-size: 12px; }
+.card { background: var(--surface); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wrapflex { display: flex; flex-wrap: wrap; gap: 8px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.num { font-variant-numeric: tabular-nums; }
+.big { font-size: 20px; font-weight: 700; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.btn.block { width: 100%; min-height: 52px; font-size: 16px; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--fg-2); text-decoration: underline; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.tile { border-radius: 12px; padding: 14px; text-align: left; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 72px; }
+.tile.fill { background: var(--accent); color: var(--accent-fg); }
+.tile b { font-size: 15px; } .tile span { font-size: 12px; opacity: .85; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label, .lbl { font-size: 13px; font-weight: 700; color: var(--fg-2); }
+.input { height: 46px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); width: 100%; min-width: 0; font-size: 15px; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 20px; cursor: pointer; }
+.stepper input { width: 72px; height: 44px; text-align: center; font-size: 19px; font-weight: 700; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.chip { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-size: 13px; }
+.chip[aria-pressed="true"] { border: 1.5px solid var(--accent); background: var(--accent-weak); color: var(--accent); font-weight: 700; }
+.chip .cnt { font-size: 11px; opacity: .7; margin-left: 2px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 10px; padding: 3px; border: 1px solid var(--line); }
+.seg button { min-height: 40px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: var(--fg-2); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.warnbox { background: var(--warn-weak); border: 1px solid var(--warn-line); color: var(--warn); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.okbox { background: var(--ok-weak); color: var(--ok); border-radius: 12px; padding: 12px 14px; font-weight: 700; }
+.infobox { background: var(--accent-weak); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+.banner { background: var(--banner); color: var(--banner-fg); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.banner .tiny { color: var(--banner-2); }
+.banner .btn { border-color: var(--banner-2); }
+.banner .btn.light { background: var(--banner-fg); color: var(--banner); border-color: var(--banner-fg); font-weight: 700; }
+.banner .btn.out { background: transparent; color: var(--banner-fg); }
+.list > * + * { border-top: 1px solid var(--line); }
+.li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; }
+.li .t { display: flex; flex-direction: column; min-width: 0; }
+.badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; background: var(--accent-weak); color: var(--accent); white-space: nowrap; }
+.badge.gray { background: var(--surface-2); color: var(--fg-2); }
+.badge.warn { background: var(--warn-weak); color: var(--warn); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .dow { text-align: center; font-size: 12px; color: var(--fg-2); padding: 4px 0; }
+.cal .d { min-height: 56px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0; }
+.cal .d .n { font-size: 12px; } .cal .d .k { font-size: 11px; font-weight: 700; }
+.cal .d.off { background: var(--surface-2); } .cal .d.miss { background: var(--warn-weak); border: 1.5px solid var(--warn); color: var(--warn); }
+.cal .d.biz .k { color: var(--ok); } .cal .d.com .k { color: var(--accent); }
+.cal .d.sel { outline: 2px solid var(--fg); outline-offset: -2px; }
+.cal .d.empty { visibility: hidden; }
+.cal .d.future { opacity: .55; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { background: var(--surface-2); font-weight: 700; color: var(--fg-2); position: sticky; top: 0; }
+td.r, th.r { text-align: right; }
+td input.cell { width: 72px; height: 34px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); text-align: right; padding: 0 6px; }
+td input.cell.note { width: 180px; text-align: left; }
+tr.miss td { background: var(--warn-weak); color: var(--warn); }
+.auto { color: var(--fg-2); }
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)); z-index: 5; }
+nav.tabs button { min-height: 62px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--fg-2); cursor: pointer; }
+nav.tabs button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+nav.tabs svg { width: 22px; height: 22px; }
+.topbar { display: flex; align-items: center; gap: 8px; }
+.topbar .back, .iconbtn { width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; max-width: calc(100% - 32px); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pickrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.dows { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dows button { height: 44px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }
+.dows button[aria-pressed="true"] { border: 1.5px solid var(--accent); background: var(--accent-weak); color: var(--accent); font-weight: 700; }
+.bulkrow { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); width: 100%; cursor: pointer; text-align: left; }
+.bulkrow.locked { background: var(--surface-2); cursor: default; }
+.box { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 1.5px solid var(--line-strong); }
+.box.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div id="app">
+  <div class="wrap">
+    <div class="card">
+      <h1>법인차량 운행일지</h1>
+      <p class="sub" style="margin:0">내 운행 기록을 불러오는 중입니다. 처음 사용하면 차량과 출퇴근 거리를 등록하는 화면이 열립니다.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ---------- helpers ---------- */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const DOW = '일월화수목금토';
+const dowOf = (s) => parse(s).getDay();
+const fmtD = (s) => { const d = parse(s); return `${d.getMonth() + 1}.${pad(d.getDate())} (${DOW[d.getDay()]})`; };
+const fmtFull = (s) => { const d = parse(s); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${DOW[d.getDay()]})`; };
+const todayStr = () => ymd(new Date());
+const ymOf = (s) => s.slice(0, 7);
+const num = (n) => Number(n || 0).toLocaleString('ko-KR');
+const int = (v) => { const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
+const addDays = (s, k) => { const d = parse(s); d.setDate(d.getDate() + k); return ymd(d); };
+const daysInMonth = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+const monthDates = (ym) => Array.from({ length: daysInMonth(ym) }, (_, i) => `${ym}-${pad(i + 1)}`);
+const prevYm = (ym, k = 1) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 - k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const ymLabel = (ym) => { const [y, m] = ym.split('-'); return `${y}년 ${Number(m)}월`; };
+const rangeDates = (a, b) => { const out = []; for (let s = a; s <= b; s = addDays(s, 1)) out.push(s); return out; };
+const totalOf = (r) => (r && !r.none) ? (int(r.commute) + int(r.biz) + int(r.priv)) : 0;
+const normPlate = (p) => String(p || '').replace(/\s+/g, '');
+const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const clone = (o) => JSON.parse(JSON.stringify(o || {}));
+const ICON = {
+  home: '<path d="M3 11 12 4l9 7v9H3z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  down: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>',
+  admin: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  warn: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
+  car: '<path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/>',
+};
+const svg = (k, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${ICON[k]}</svg>`;
+
+/* ---------- state ---------- */
+const S = {
+  db: null, user: null, me: null, uid: null, isAdmin: false,
+  members: {}, vehicles: {}, odo: {}, myMonths: {}, corp: {}, exportsLog: {},
+  loaded: { members: false, vehicles: false, myMonths: false },
+  view: 'home', params: {}, names: {},
+  admin: { ym: prevYm(todayStr().slice(0, 7), 0), user: 'all', months: {}, loading: false },
+};
+const FORM_VIEWS = new Set(['entry', 'setup', 'carMembers', 'bulk', 'settings', 'admin', 'newCar']);
+const app = document.getElementById('app');
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+async function retry(fn) {
+  try { return await fn(); } catch (e) {
+    if (e && e.code === 'unavailable') { await new Promise((r) => setTimeout(r, 400 + Math.random() * 600)); return fn(); }
+    throw e;
+  }
+}
+function errMsg(e) {
+  const c = e && e.code;
+  if (c === 'quota_exceeded') return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
+  if (c === 'resource_exhausted') return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+  if (c === 'invalid_argument') return '이 항목을 저장할 권한이 없습니다.';
+  if (c === 'revoked') return '접근 권한이 바뀌었습니다. 페이지를 다시 열어 주세요.';
+  return '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+}
+
+/* ---------- derived data ---------- */
+function allCars() {
+  const out = [];
+  for (const [ownerId, v] of Object.entries(S.vehicles)) {
+    for (const [carId, c] of Object.entries((v && v.cars) || {})) {
+      out.push({ key: ownerId + '~' + carId, ownerId, carId, model: c.model || '', plate: c.plate || '', startOdo: int(c.startOdo), startDate: c.startDate || '', members: Array.isArray(c.members) ? c.members : [] });
+    }
+  }
+  return out.sort((a, b) => a.plate.localeCompare(b.plate));
+}
+const carByKey = (k) => allCars().find((c) => c.key === k) || null;
+const myCars = () => allCars().filter((c) => c.ownerId === S.uid || c.members.includes(S.uid));
+const me = () => S.members[S.uid] || {};
+const myDays = () => { const out = {}; for (const m of Object.values(S.myMonths)) Object.assign(out, (m && m.days) || {}); return out; };
+const workdays = (mem) => Array.isArray(mem && mem.workdays) ? mem.workdays : [1, 2, 3, 4, 5];
+function defaultCarKey() {
+  const cars = myCars(); const pref = me().defaultCar;
+  if (pref && cars.some((c) => c.key === pref)) return pref;
+  return cars[0] ? cars[0].key : '';
+}
+/* odometer before value for a car on a date: latest logged "after" strictly before that date, across every user's log */
+function beforeFor(carKey, date) {
+  let bestD = '', bestV = null;
+  for (const doc of Object.values(S.odo)) {
+    const log = (((doc || {}).cars || {})[carKey] || {}).log || {};
+    for (const [d, v] of Object.entries(log)) if (d < date && d > bestD) { bestD = d; bestV = int(v); }
+  }
+  if (bestV !== null) return bestV;
+  const c = carByKey(carKey); return c ? c.startOdo : 0;
+}
+function noteTop(days) {
+  const since = addDays(todayStr(), -183); const cnt = {};
+  for (const [d, r] of Object.entries(days)) {
+    if (d < since || !r || r.none) continue;
+    const n = String(r.note || '').trim();
+    if (n && (int(r.biz) + int(r.priv) > 0)) cnt[n] = (cnt[n] || 0) + 1;
+  }
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5);
+}
+function missingDays(days, mem, from, to) {
+  const wd = workdays(mem); const out = [];
+  if (!from || from > to) return out;
+  for (const d of rangeDates(from, to)) if (wd.includes(dowOf(d)) && !days[d]) out.push(d);
+  return out;
+}
+async function resolveNames(ids) {
+  if (!S.user || !ids.length) return;
+  try { const ps = await S.user.profiles([...new Set(ids)]); for (const [id, p] of Object.entries(ps)) S.names[id] = p.name || ''; } catch (_) {}
+}
+const nameOf = (id) => (id === S.uid ? (S.names[id] || S.me.name || '나') : (S.names[id] || '이름 확인 불가'));
+
+/* ---------- writes ---------- */
+async function writeDays(uid, byDate) {
+  const groups = {};
+  for (const [d, r] of Object.entries(byDate)) (groups[ymOf(d)] = groups[ymOf(d)] || {})[d] = r;
+  for (const [ym, days] of Object.entries(groups)) {
+    const ref = S.db.doc(`trips/${uid}/months/${ym}`);
+    const snap = await retry(() => ref.get());
+    if (snap.exists) await retry(() => ref.update({ days }));
+    else await retry(() => ref.set({ days }));
+  }
+  await writeOdo(uid, byDate);
+}
+async function deleteDay(uid, date) {
+  const ref = S.db.doc(`trips/${uid}/months/${ymOf(date)}`);
+  const snap = await retry(() => ref.get());
+  if (!snap.exists) return;
+  const body = clone(snap.data()); const old = (body.days || {})[date];
+  delete body.days[date];
+  await retry(() => ref.set(body));
+  if (old && old.carKey) {
+    const oref = S.db.doc(`odometer/${uid}`); const os = await retry(() => oref.get());
+    if (os.exists) { const ob = clone(os.data()); const lg = ((ob.cars || {})[old.carKey] || {}).log; if (lg) { delete lg[date]; await retry(() => oref.set(ob)); } }
+  }
+}
+async function writeOdo(uid, byDate) {
+  const ref = S.db.doc(`odometer/${uid}`);
+  const snap = await retry(() => ref.get());
+  const body = snap.exists ? clone(snap.data()) : {};
+  body.cars = body.cars || {};
+  for (const [d, r] of Object.entries(byDate)) {
+    if (!r.carKey) continue;
+    const c = body.cars[r.carKey] = body.cars[r.carKey] || { log: {} };
+    c.log = c.log || {};
+    c.log[d] = int(r.after);
+    const keys = Object.keys(c.log).sort(); while (keys.length > 120) delete c.log[keys.shift()];
+  }
+  await retry(() => ref.set(body));
+}
+function makeRec(date, carKey, commute, biz, priv, note, none) {
+  const before = beforeFor(carKey, date);
+  const r = { carKey, dept: me().dept || '', commute: none ? 0 : int(commute), biz: none ? 0 : int(biz), priv: none ? 0 : int(priv), note: none ? '' : String(note || '').trim().slice(0, 80), none: !!none, before, updatedAt: new Date().toISOString(), updatedBy: S.uid };
+  r.after = before + totalOf(r);
+  return r;
+}
+
+/* ---------- navigation ---------- */
+function go(view, params = {}) { S.view = view; S.params = params; render(); window.scrollTo(0, 0); }
+function onData() { if (!FORM_VIEWS.has(S.view)) render(); }
+
+/* ---------- boot ---------- */
+async function boot() {
+  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  S.db = db; S.user = user;
+  if (!db || !user) return renderBlocked('이 화면에서는 운행 기록 저장소를 사용할 수 없습니다. claude.ai에서 사내 계정으로 로그인한 뒤 다시 열어 주세요.');
+  S.me = await user.me();
+  S.uid = S.me.id;
+  if (!S.uid) return renderBlocked('사내 계정으로 로그인한 구성원만 사용할 수 있습니다.');
+  S.isAdmin = !!S.me.canEdit;
+  if (S.me.name) S.names[S.uid] = S.me.name;
+  const fail = (e) => { if (e && e.code === 'revoked') renderBlocked('접근 권한이 바뀌었습니다. 페이지를 다시 열어 주세요.'); };
+  db.collection('members').onSnapshot((q) => { S.members = {}; q.docs.forEach((d) => { S.members[d.id] = d.data(); }); S.loaded.members = true; maybeFirstSeen(); onData(); }, fail);
+  db.collection('vehicles').onSnapshot((q) => { S.vehicles = {}; q.docs.forEach((d) => { S.vehicles[d.id] = d.data(); }); S.loaded.vehicles = true; onData(); }, fail);
+  db.collection('odometer').onSnapshot((q) => { S.odo = {}; q.docs.forEach((d) => { S.odo[d.id] = d.data(); }); onData(); }, fail);
+  db.collection(`trips/${S.uid}/months`).onSnapshot((q) => { S.myMonths = {}; q.docs.forEach((d) => { S.myMonths[d.id] = d.data(); }); S.loaded.myMonths = true; onData(); }, fail);
+  db.doc('settings/corp').onSnapshot((d) => { S.corp = d.exists ? d.data() : {}; onData(); }, fail);
+  db.doc('settings/exports').onSnapshot((d) => { S.exportsLog = d.exists ? d.data() : {}; onData(); }, fail);
+}
+let firstSeenDone = false;
+async function maybeFirstSeen() {
+  if (firstSeenDone || S.members[S.uid]) return;
+  firstSeenDone = true;
+  try { await S.db.doc(`members/${S.uid}`).set({ setupDone: false, firstSeen: todayStr() }); } catch (_) {}
+}
+function renderBlocked(msg) {
+  app.innerHTML = `<div class="wrap"><div class="card"><h1>법인차량 운행일지</h1><p class="sub" style="margin:0">${esc(msg)}</p></div></div>`;
+}
+
+/* ---------- render ---------- */
+async function render() {
+  if (!S.loaded.members || !S.loaded.vehicles || !S.loaded.myMonths) return;
+  const ids = new Set([S.uid, ...Object.keys(S.members)]);
+  allCars().forEach((c) => { ids.add(c.ownerId); c.members.forEach((m) => ids.add(m)); });
+  await resolveNames([...ids]);
+  if (!me().setupDone && S.view !== 'setup' && S.view !== 'newCar') { S.view = 'setup'; S.params = {}; }
+  const views = { home: vHome, entry: vEntry, calendar: vCalendar, bulk: vBulk, export: vExport, settings: vSettings, carMembers: vCarMembers, setup: vSetup, newCar: vNewCar, admin: vAdmin };
+  (views[S.view] || vHome)();
+}
+function tabs(active) {
+  const items = [['home', '홈', 'home'], ['calendar', '기록', 'cal'], ['export', '내보내기', 'down'], ['settings', '설정', 'gear']];
+  if (S.isAdmin) items.push(['admin', '관리', 'admin']);
+  return `<nav class="tabs" aria-label="메뉴">${items.map(([v, l, i]) => `<button type="button" data-go="${v}" ${active === v ? 'aria-current="page"' : ''}>${svg(i)}${l}</button>`).join('')}</nav>`;
+}
+function topbar(title, backTo = 'home', right = '') {
+  return `<div class="topbar"><button type="button" class="back" data-go="${backTo}" aria-label="뒤로">${svg('back', 'width="22" height="22"')}</button><h1 style="flex:1">${esc(title)}</h1>${right}</div>`;
+}
+function bindCommon(root = app) {
+  root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    const p = b.dataset.params ? JSON.parse(b.dataset.params) : {};
+    go(b.dataset.go, p);
+  }));
+}
+function carLabel(c) { return c ? `${c.model || '차종 미입력'} · ${c.plate}` : '차량 없음'; }
+
+/* ---------- HOME ---------- */
+function vHome() {
+  const days = myDays(); const t = todayStr(); const rec = days[t]; const mem = me();
+  const carKey = defaultCarKey(); const car = carByKey(carKey);
+  const from = [mem.setupDate || mem.firstSeen || t, addDays(t, -45)].sort().pop();
+  const miss = missingDays(days, mem, from, addDays(t, -1));
+  const ym = t.slice(0, 7); const lastYm = prevYm(ym);
+  let mTot = 0, mCom = 0, mBiz = 0, mPriv = 0;
+  for (const [d, r] of Object.entries(days)) if (d.startsWith(lastYm) && !r.none) { mTot += totalOf(r); mCom += int(r.commute); mBiz += int(r.biz); mPriv += int(r.priv); }
+  const ratio = mTot ? Math.round((mCom + mBiz) / mTot * 1000) / 10 : 0;
+  const recent = Object.entries(days).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5);
+  const adminDue = S.isAdmin && !S.exportsLog[lastYm];
+  const before = carKey ? beforeFor(carKey, t) : 0;
+  app.innerHTML = `<div class="wrap">
+    <div class="row"><h1>운행일지</h1>${S.isAdmin ? '<span class="badge">관리자</span>' : ''}</div>
+    <button type="button" class="pickrow" data-go="settings">${svg('car', 'width="22" height="22" style="color:var(--accent)"')}<span style="flex:1;display:flex;flex-direction:column;text-align:left"><b>${esc(car ? car.model || '차종 미입력' : '등록된 차량 없음')}</b><span class="tiny">${esc(car ? car.plate : '설정에서 차량을 등록하세요')} · 내 기록만 표시</span></span></button>
+    ${adminDue ? `<section class="banner" role="status"><div><b style="font-size:15px">${ymLabel(lastYm)} 운행일지 마감</b><div class="tiny">전월분 별지 서식을 아직 받지 않았습니다.</div></div><div class="wrapflex"><button type="button" class="btn light" data-go="export" data-params='${JSON.stringify({ kind: 'month', ym: lastYm })}'>${ymLabel(lastYm)}분 다운로드</button><button type="button" class="btn out" id="later">나중에</button></div></section>` : ''}
+    <section class="card">
+      <div class="row"><h2>오늘 ${esc(fmtD(t))}</h2><span class="tiny">${rec ? (rec.none ? '운행 없음' : '기록됨 ' + num(totalOf(rec)) + ' km') : '미기록'}</span></div>
+      ${car ? `<div class="row" style="background:var(--surface-2);border-radius:10px;padding:12px"><span style="display:flex;flex-direction:column"><span class="tiny">주행 전 계기판 (직전 기록 기준 자동)</span><span class="big num">${num(before)} km</span></span></div>` : ''}
+      <div class="grid2">
+        <button type="button" class="tile fill" id="oneTap" ${car ? '' : 'disabled'}><b>출퇴근 원탭</b><span>내 출퇴근 ${num(mem.commute)} km 저장</span></button>
+        <button type="button" class="tile" data-go="entry" data-params='${JSON.stringify({ date: t })}'><b>업무 운행 추가</b><span>거리 · 목적 입력</span></button>
+      </div>
+      <button type="button" class="btn ghost" id="noneToday" ${car ? '' : 'disabled'}>오늘은 운행 없음으로 표시</button>
+    </section>
+    ${miss.length ? `<section class="warnbox">${svg('warn', 'width="22" height="22"')}<span style="flex:1;display:flex;flex-direction:column"><b>미입력 ${miss.length}일</b><span class="tiny" style="color:inherit">${esc(miss.slice(0, 4).map(fmtD).join(', '))}${miss.length > 4 ? ' 외' : ''}</span></span><button type="button" class="btn small" data-go="bulk">일괄 입력</button></section>` : ''}
+    <section class="card">
+      <div class="row"><h2>${ymLabel(lastYm)} 요약 (내 기록)</h2></div>
+      <div class="grid3">
+        <div><div class="tiny">총 주행</div><b class="num">${num(mTot)}</b> <span class="tiny">km</span></div>
+        <div><div class="tiny">출퇴근</div><b class="num">${num(mCom)}</b> <span class="tiny">km</span></div>
+        <div><div class="tiny">일반업무</div><b class="num">${num(mBiz)}</b> <span class="tiny">km</span></div>
+      </div>
+      <div class="row tiny"><span>업무사용비율 (개인 ${num(mPriv)} km 제외)</span><b style="color:var(--fg)">${mTot ? ratio + '%' : '—'}</b></div>
+    </section>
+    <section class="card"><h2>최근 기록</h2>
+      ${recent.length ? `<div class="list">${recent.map(([d, r]) => `<button type="button" class="li" style="width:100%;border:0;background:transparent;text-align:left;cursor:pointer" data-go="entry" data-params='${JSON.stringify({ date: d })}'><span class="t"><b style="font-weight:500">${esc(fmtD(d))}</b><span class="tiny">${r.none ? '운행 없음' : esc(['출퇴근 ' + int(r.commute), int(r.biz) ? '업무 ' + int(r.biz) : '', int(r.priv) ? '개인 ' + int(r.priv) : '', r.note || ''].filter(Boolean).join(' · '))}</span></span><b class="num">${num(totalOf(r))} km</b></button>`).join('')}</div>` : '<p class="sub" style="margin:0">아직 기록이 없습니다. 위의 출퇴근 원탭이나 업무 운행 추가로 첫 기록을 남겨 보세요.</p>'}
+    </section>
+  </div>${tabs('home')}`;
+  bindCommon();
+  const later = document.getElementById('later'); if (later) later.onclick = (e) => e.target.closest('.banner').remove();
+  document.getElementById('oneTap').onclick = () => quickSave(false);
+  document.getElementById('noneToday').onclick = () => quickSave(true);
+}
+async function quickSave(none) {
+  const t = todayStr(); const carKey = defaultCarKey(); if (!carKey) return;
+  const rec = makeRec(t, carKey, me().commute, 0, 0, '', none);
+  try { await writeDays(S.uid, { [t]: rec }); toast(none ? '오늘을 운행 없음으로 저장했습니다' : `출퇴근 ${num(rec.commute)} km를 저장했습니다`); } catch (e) { toast(errMsg(e)); }
+}
+
+/* ---------- ENTRY ---------- */
+function vEntry() {
+  const days = myDays(); const date = S.params.date || todayStr(); const ex = days[date];
+  const cars = myCars(); const mem = me();
+  const st = { date, carKey: (ex && ex.carKey) || defaultCarKey(), commute: ex ? int(ex.commute) : int(mem.commute), biz: ex ? int(ex.biz) : 0, priv: ex ? int(ex.priv) : 0, note: ex ? (ex.note || '') : '' };
+  const top = noteTop(days);
+  app.innerHTML = `<div class="wrap">
+    ${topbar('운행 기록', 'home', `<button type="button" class="btn small" data-go="bulk">일괄 입력</button>`)}
+    <section class="card" style="gap:8px">
+      <div class="field"><label for="f-date">③ 사용일자</label><input class="input" id="f-date" type="date" value="${esc(date)}" max="${todayStr()}"></div>
+      <div class="field"><label for="f-car">차량</label><select class="input" id="f-car">${cars.map((c) => `<option value="${esc(c.key)}" ${c.key === st.carKey ? 'selected' : ''}>${esc(carLabel(c))}</option>`).join('')}</select></div>
+      <div class="row tiny"><span>④ 사용자</span><span style="color:var(--fg)">${esc(mem.dept || '부서 미입력')} · ${esc(nameOf(S.uid))}</span></div>
+      ${ex ? `<div class="infobox">이 날짜에 이미 기록이 있습니다. 수정 후 저장하면 덮어씁니다.</div>` : ''}
+    </section>
+    <section class="card" style="gap:6px">
+      <h2>사용거리 (km)</h2>
+      ${stepRow('commute', '⑧ 출·퇴근', `내 정보 기본값 ${num(mem.commute)} km`, st.commute)}
+      ${stepRow('biz', '⑨ 일반업무', '기본값 0', st.biz)}
+      ${stepRow('priv', '개인 사용', '기본값 0 · 업무비율에서 제외', st.priv)}
+      <div class="grid3" style="text-align:center;padding-top:10px;border-top:1px solid var(--line)">
+        <div><div class="tiny">⑤ 주행 전 (자동)</div><b class="num" id="o-before"></b></div>
+        <div><div class="tiny">⑦ 주행거리</div><b class="num" id="o-total" style="color:var(--accent)"></b></div>
+        <div><div class="tiny">⑥ 주행 후</div><b class="num" id="o-after"></b></div>
+      </div>
+    </section>
+    <p class="infobox" id="noteHint" style="margin:0">일반업무 또는 개인 사용거리를 입력하면 비고 입력란이 나타납니다. 출퇴근만 있는 날은 비고 없이 저장됩니다.</p>
+    <section class="card" id="noteBox" hidden style="border:1.5px solid var(--accent)">
+      <div class="row"><h2>⑩ 비고 (필수)</h2><span class="tiny">내가 자주 쓴 순 · 최근 6개월</span></div>
+      <div class="wrapflex" id="chips">${top.length ? top.map(([n, c]) => `<button type="button" class="chip" data-note="${esc(n)}" aria-pressed="false">${esc(n)}<span class="cnt">${c}회</span></button>`).join('') : '<span class="tiny">아직 입력한 비고가 없습니다. 직접 입력한 내용이 다음부터 여기에 표시됩니다.</span>'}</div>
+      <div class="field"><label for="f-note" class="sr">비고 직접 입력</label><input class="input" id="f-note" type="text" maxlength="80" placeholder="직접 입력 (예: 고객사 방문)" value="${esc(st.note)}"></div>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn primary block" id="save">저장</button>
+      ${ex ? `<button type="button" class="btn ghost" id="del">이 날짜 기록 삭제</button>` : ''}
+      <button type="button" class="btn ghost" id="noneBtn">이 날짜를 운행 없음으로 저장</button>
+    </div>
+  </div>${tabs('home')}`;
+  bindCommon();
+  const $ = (id) => document.getElementById(id);
+  const get = (k) => int($('f-' + k).value);
+  function update() {
+    const carKey = $('f-car').value; const date = $('f-date').value || todayStr();
+    const before = carKey ? beforeFor(carKey, date) : 0;
+    const total = get('commute') + get('biz') + get('priv');
+    $('o-before').textContent = num(before); $('o-total').textContent = num(total); $('o-after').textContent = num(before + total);
+    const need = get('biz') + get('priv') > 0;
+    $('noteBox').hidden = !need; $('noteHint').hidden = need;
+    const note = $('f-note').value.trim();
+    document.querySelectorAll('#chips .chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.note === note)));
+    const block = need && !note;
+    $('save').disabled = block || !carKey;
+    $('save').textContent = !carKey ? '먼저 설정에서 차량을 등록하세요' : block ? '비고를 선택하거나 입력해 주세요' : '저장';
+  }
+  ['commute', 'biz', 'priv'].forEach((k) => {
+    $('f-' + k).addEventListener('input', update);
+    $('m-' + k).onclick = () => { $('f-' + k).value = Math.max(0, get(k) - 10); update(); };
+    $('p-' + k).onclick = () => { $('f-' + k).value = get(k) + 10; update(); };
+  });
+  $('f-note').addEventListener('input', update);
+  $('f-car').addEventListener('change', update);
+  $('f-date').addEventListener('change', () => { const d = $('f-date').value; if (d) go('entry', { date: d }); });
+  document.querySelectorAll('#chips .chip').forEach((c) => c.onclick = () => { $('f-note').value = c.dataset.note; update(); });
+  $('save').onclick = async () => {
+    const need = get('biz') + get('priv') > 0;
+    const rec = makeRec(date, $('f-car').value, get('commute'), get('biz'), get('priv'), need ? $('f-note').value : '', false);
+    $('save').disabled = true;
+    try { await writeDays(S.uid, { [date]: rec }); toast(`${fmtD(date)} ${num(totalOf(rec))} km 저장했습니다`); go('home'); } catch (e) { toast(errMsg(e)); update(); }
+  };
+  $('noneBtn').onclick = async () => {
+    try { await writeDays(S.uid, { [date]: makeRec(date, $('f-car').value, 0, 0, 0, '', true) }); toast(`${fmtD(date)}을 운행 없음으로 저장했습니다`); go('home'); } catch (e) { toast(errMsg(e)); }
+  };
+  if ($('del')) $('del').onclick = async () => {
+    const b = $('del');
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 삭제됩니다'; return; }
+    try { await deleteDay(S.uid, date); toast('삭제했습니다'); go('calendar', { ym: ymOf(date) }); } catch (e) { toast(errMsg(e)); }
+  };
+  update();
+}
+function stepRow(k, label, hint, val) {
+  return `<div class="row" style="min-height:52px"><span style="display:flex;flex-direction:column"><label for="f-${k}" style="font-size:15px;font-weight:500">${label}</label><span class="tiny">${esc(hint)}</span></span>
+  <span class="stepper"><button type="button" id="m-${k}" aria-label="${label} 10km 감소">−</button><input id="f-${k}" class="num" inputmode="numeric" value="${val}"><button type="button" id="p-${k}" aria-label="${label} 10km 증가">+</button></span></div>`;
+}
+
+/* ---------- CALENDAR ---------- */
+function vCalendar() {
+  const ym = S.params.ym || todayStr().slice(0, 7); const days = myDays(); const t = todayStr(); const mem = me();
+  const sel = S.params.sel || (ym === t.slice(0, 7) ? t : `${ym}-01`);
+  const first = parse(`${ym}-01`).getDay(); const dates = monthDates(ym); const wd = workdays(mem);
+  const startD = mem.setupDate || mem.firstSeen || '0000';
+  let tot = 0, com = 0, biz = 0, miss = 0;
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push('<span class="d empty" aria-hidden="true"></span>');
+  for (const d of dates) {
+    const r = days[d]; const dw = dowOf(d); let cls = 'd', k = '', aria = fmtD(d);
+    if (d > t) { cls += ' future'; }
+    if (r) { if (r.none) { cls += ' off'; k = '–'; aria += ' 운행 없음'; } else { tot += totalOf(r); com += int(r.commute); biz += int(r.biz); k = num(totalOf(r)); cls += (int(r.biz) || int(r.priv)) ? ' biz' : ' com'; aria += ` ${k}km`; } }
+    else if (d < t && d >= startD && wd.includes(dw)) { cls += ' miss'; k = '미입력'; miss++; aria += ' 미입력'; }
+    else if (!wd.includes(dw)) { cls += ' off'; }
+    if (d === sel) cls += ' sel';
+    const color = dw === 0 ? 'color:var(--warn)' : '';
+    cells.push(`<button type="button" class="${cls}" data-sel="${d}" aria-label="${esc(aria)}"><span class="n" style="${color}">${Number(d.slice(8))}</span><span class="k">${esc(k)}</span></button>`);
+  }
+  const r = days[sel];
+  app.innerHTML = `<div class="wrap">
+    <div class="row"><button type="button" class="iconbtn" id="prev" aria-label="이전 달">${svg('back', 'width="20" height="20"')}</button><h1>${ymLabel(ym)}</h1><button type="button" class="iconbtn" id="next" aria-label="다음 달" style="transform:scaleX(-1)">${svg('back', 'width="20" height="20"')}</button></div>
+    <div class="wrapflex tiny" style="justify-content:center"><span style="color:var(--accent)">■ 출퇴근</span><span style="color:var(--ok)">■ 업무·개인 포함</span><span style="color:var(--warn)">■ 미입력</span><span>– 운행 없음</span></div>
+    <section class="card" style="padding:10px">
+      <div class="cal">${[...DOW].map((x) => `<span class="dow">${x}</span>`).join('')}${cells.join('')}</div>
+    </section>
+    <section class="card">
+      <div class="row"><h2>${esc(fmtFull(sel))}</h2><button type="button" class="btn small" data-go="entry" data-params='${JSON.stringify({ date: sel })}' ${sel > t ? 'disabled' : ''}>${r ? '수정' : '입력'}</button></div>
+      ${r ? (r.none ? '<p class="sub" style="margin:0">운행 없음</p>' : `<div class="grid2 tiny" style="color:var(--fg)">
+        <span class="sub">차량</span><span style="text-align:right">${esc(carLabel(carByKey(r.carKey)))}</span>
+        <span class="sub">주행 전 → 후</span><span class="num" style="text-align:right">${num(r.before)} → ${num(r.after)}</span>
+        <span class="sub">출퇴근 / 일반업무 / 개인</span><span class="num" style="text-align:right">${int(r.commute)} / ${int(r.biz)} / ${int(r.priv)} km</span>
+        <span class="sub">비고</span><span style="text-align:right">${esc(r.note || '—')}</span></div>`) : '<p class="sub" style="margin:0">기록이 없습니다.</p>'}
+    </section>
+    <section class="card"><div class="grid3"><div><div class="tiny">총 주행</div><b class="num">${num(tot)} km</b></div><div><div class="tiny">출퇴근 / 업무</div><b class="num">${num(com)} / ${num(biz)}</b></div><div><div class="tiny">미입력</div><b class="num" style="color:${miss ? 'var(--warn)' : 'inherit'}">${miss}일</b></div></div>
+      <button type="button" class="btn" data-go="bulk" data-params='${JSON.stringify({ mode: 'month', ym })}'>이 달 출퇴근 일괄 입력</button></section>
+  </div>${tabs('calendar')}`;
+  bindCommon();
+  document.getElementById('prev').onclick = () => go('calendar', { ym: prevYm(ym) });
+  document.getElementById('next').onclick = () => go('calendar', { ym: prevYm(ym, -1) });
+  app.querySelectorAll('[data-sel]').forEach((b) => b.onclick = () => go('calendar', { ym, sel: b.dataset.sel }));
+}
+
+/* ---------- BULK ---------- */
+function vBulk() {
+  const t = todayStr(); const mode = S.params.mode || 'week'; const mem = me(); const days = myDays(); const wd = workdays(mem);
+  let from, to, label;
+  if (mode === 'week') {
+    const anchor = S.params.anchor || t; const d = parse(anchor); const mon = addDays(anchor, -((d.getDay() + 6) % 7));
+    from = mon; to = addDays(mon, 6); label = `${fmtFull(from)} ~ ${fmtD(to)}`;
+  } else {
+    const ym = S.params.ym || t.slice(0, 7); from = `${ym}-01`; to = `${ym}-${pad(daysInMonth(ym))}`; label = ymLabel(ym);
+  }
+  const excluded = S.params.excluded || {};
+  const carKey = defaultCarKey(); const commute = int(mem.commute);
+  const rows = rangeDates(from, to).map((d) => {
+    let status, on = false, locked = true, cls = '';
+    if (d > t) status = '미래 날짜';
+    else if (days[d]) status = '기록 있음 · 건너뜀';
+    else if (!wd.includes(dowOf(d))) status = '출근 요일 아님';
+    else if (excluded[d]) { status = '제외 (운행 없음으로 저장)'; locked = false; cls = 'color:var(--warn)'; }
+    else { status = `출퇴근 ${num(commute)} km`; on = true; locked = false; cls = 'color:var(--accent)'; }
+    return { d, status, on, locked, cls };
+  });
+  const apply = rows.filter((r) => r.on); const exc = rows.filter((r) => !r.locked && !r.on);
+  app.innerHTML = `<div class="wrap">
+    ${topbar('일괄 입력', 'home')}
+    <div class="seg" role="group" aria-label="기간 단위"><button type="button" id="mw" aria-pressed="${mode === 'week'}">1주</button><button type="button" id="mm" aria-pressed="${mode === 'month'}">1개월</button></div>
+    <div class="row"><button type="button" class="iconbtn" id="prev" aria-label="이전 기간">${svg('back', 'width="20" height="20"')}</button><b>${esc(label)}</b><button type="button" class="iconbtn" id="next" aria-label="다음 기간" style="transform:scaleX(-1)">${svg('back', 'width="20" height="20"')}</button></div>
+    <div class="infobox"><b>적용값</b> · 출퇴근 ${num(commute)} km (내 정보) · 일반업무 0 · 개인 0<br><span class="tiny">출근 요일(${wd.map((x) => DOW[x]).join('')})만 적용합니다. 이미 기록이 있는 날은 건너뜁니다. 공휴일·휴가는 눌러서 제외하세요.</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px">${rows.map((r) => `<button type="button" class="bulkrow ${r.locked ? 'locked' : ''}" data-d="${r.d}" ${r.locked ? 'disabled' : ''} aria-pressed="${r.on}"><span style="display:flex;align-items:center;gap:10px"><span class="box ${r.on ? 'on' : ''}">${r.on ? '✓' : ''}</span>${esc(fmtD(r.d))}</span><span class="tiny" style="${r.cls}">${esc(r.status)}</span></button>`).join('')}</div>
+    <div class="row tiny"><span>입력 ${apply.length}일 · 운행 없음 ${exc.length}일</span><b style="color:var(--fg)">합계 ${num(apply.length * commute)} km</b></div>
+    <button type="button" class="btn primary block" id="apply" ${(apply.length + exc.length) && carKey ? '' : 'disabled'}>${apply.length + exc.length}일 일괄 저장</button>
+  </div>${tabs('calendar')}`;
+  bindCommon();
+  const keep = (p) => go('bulk', Object.assign({ mode, anchor: S.params.anchor, ym: S.params.ym, excluded }, p));
+  document.getElementById('mw').onclick = () => go('bulk', { mode: 'week' });
+  document.getElementById('mm').onclick = () => go('bulk', { mode: 'month', ym: from.slice(0, 7) });
+  document.getElementById('prev').onclick = () => mode === 'week' ? keep({ anchor: addDays(from, -7), excluded: {} }) : keep({ ym: prevYm(from.slice(0, 7)), excluded: {} });
+  document.getElementById('next').onclick = () => mode === 'week' ? keep({ anchor: addDays(from, 7), excluded: {} }) : keep({ ym: prevYm(from.slice(0, 7), -1), excluded: {} });
+  app.querySelectorAll('.bulkrow[data-d]:not([disabled])').forEach((b) => b.onclick = () => { const ex = Object.assign({}, excluded); ex[b.dataset.d] = !ex[b.dataset.d]; keep({ excluded: ex }); });
+  document.getElementById('apply').onclick = async (e) => {
+    e.target.disabled = true;
+    const sorted = [...apply, ...exc].map((r) => r.d).sort();
+    const byDate = {};
+    // chain odometer within the batch so each day's 주행 전 follows the previous day
+    for (const d of sorted) {
+      const none = !!excluded[d];
+      const tmp = makeRec(d, carKey, commute, 0, 0, '', none);
+      const prev = Object.keys(byDate).filter((x) => x < d).sort().pop();
+      if (prev && prev > (latestLogBefore(carKey, d) || '')) { tmp.before = byDate[prev].after; tmp.after = tmp.before + totalOf(tmp); }
+      byDate[d] = tmp;
+    }
+    try { await writeDays(S.uid, byDate); toast(`${sorted.length}일 일괄 저장했습니다`); go('calendar', { ym: from.slice(0, 7) }); } catch (err) { toast(errMsg(err)); e.target.disabled = false; }
+  };
+}
+function latestLogBefore(carKey, date) {
+  let best = '';
+  for (const doc of Object.values(S.odo)) for (const d of Object.keys((((doc || {}).cars || {})[carKey] || {}).log || {})) if (d < date && d > best) best = d;
+  return best;
+}
+
+/* ---------- SETUP (first use) ---------- */
+function vSetup() {
+  const mem = me(); const cars = myCars();
+  const wd = S.params.wd || workdays(mem);
+  app.innerHTML = `<div class="wrap">
+    <div><span class="tiny">처음 사용 설정</span><h1>내 차량과 출퇴근 거리를 등록해 주세요</h1><p class="sub" style="margin:6px 0 0">등록한 출퇴근 거리가 매일 운행 기록의 기본값이 됩니다. 나중에 설정에서 바꿀 수 있습니다.</p></div>
+    <section class="card">
+      <div class="row"><span class="lbl">사용자</span><b>${esc(nameOf(S.uid))}</b></div>
+      <div class="field"><label for="s-dept">부서</label><input class="input" id="s-dept" value="${esc(mem.dept || '')}" placeholder="예: 총무팀" maxlength="30"></div>
+    </section>
+    <section class="card">
+      <span class="lbl">차량</span>
+      ${cars.length ? `<div class="infobox">공동 사용자로 등록된 차량이 있습니다. 아래에서 기본 차량을 고르세요.</div>
+        <select class="input" id="s-car">${cars.map((c) => `<option value="${esc(c.key)}">${esc(carLabel(c))} (등록자 ${esc(nameOf(c.ownerId))})</option>`).join('')}</select>
+        <button type="button" class="btn" data-go="newCar" data-params='${JSON.stringify({ from: 'setup' })}'>다른 차량 새로 등록</button>` : carFields()}
+    </section>
+    <section class="card">
+      <div class="field"><label for="s-commute">하루 출퇴근 거리 (왕복, km)</label><input class="input num" id="s-commute" inputmode="numeric" value="${esc(mem.commute ?? '')}" placeholder="예: 90"><span class="tiny">편도만 운행한 날은 기록 화면에서 조정합니다.</span></div>
+      <fieldset style="border:0;margin:0;padding:0" class="field"><legend class="lbl" style="padding-bottom:6px">출근 요일 (일괄 입력과 미입력 확인에 사용)</legend><div class="dows">${[...DOW].map((x, i) => `<button type="button" data-wd="${i}" aria-pressed="${wd.includes(i)}">${x}</button>`).join('')}</div></fieldset>
+    </section>
+    <p class="warnbox" id="s-err" hidden style="margin:0"></p>
+    <button type="button" class="btn primary block" id="s-save">시작하기</button>
+  </div>`;
+  bindCommon();
+  let curWd = wd.slice();
+  app.querySelectorAll('[data-wd]').forEach((b) => b.onclick = () => { const i = +b.dataset.wd; curWd = curWd.includes(i) ? curWd.filter((x) => x !== i) : [...curWd, i].sort(); b.setAttribute('aria-pressed', String(curWd.includes(i))); });
+  bindPlateCheck();
+  document.getElementById('s-save').onclick = async (e) => {
+    const err = document.getElementById('s-err'); const show = (m) => { err.textContent = m; err.hidden = !m; };
+    const dept = document.getElementById('s-dept').value.trim();
+    const commute = int(document.getElementById('s-commute').value);
+    if (!dept) return show('부서를 입력해 주세요.');
+    if (!document.getElementById('s-commute').value.trim()) return show('출퇴근 거리를 입력해 주세요. 출퇴근에 쓰지 않으면 0을 입력하세요.');
+    let carKey;
+    if (cars.length) carKey = document.getElementById('s-car').value;
+    else {
+      const r = readCarFields(); if (r.error) return show(r.error);
+      e.target.disabled = true;
+      try { carKey = await registerCar(r); } catch (x) { e.target.disabled = false; return show(errMsg(x)); }
+    }
+    e.target.disabled = true;
+    try {
+      await retry(() => S.db.doc(`members/${S.uid}`).set({ dept, commute, workdays: curWd, defaultCar: carKey, setupDone: true, setupDate: mem.setupDate || todayStr(), firstSeen: mem.firstSeen || todayStr() }));
+      toast('등록했습니다'); go('home');
+    } catch (x) { e.target.disabled = false; show(errMsg(x)); }
+  };
+}
+function carFields() {
+  return `<div class="field"><label for="c-model">① 차종</label><input class="input" id="c-model" placeholder="예: 더뉴그랜저 HEV" maxlength="40"></div>
+  <div class="field"><label for="c-plate">② 자동차등록번호</label><input class="input" id="c-plate" placeholder="예: 165호8000" maxlength="20"><span class="tiny" id="c-plate-msg">처음 등록하는 사람이 이 차량의 최초 등록자가 되어 공동 사용자를 추가할 수 있습니다.</span></div>
+  <div class="field"><label for="c-odo">현재 계기판 거리 (km, 첫 기록의 주행 전)</label><input class="input num" id="c-odo" inputmode="numeric" placeholder="예: 74332"></div>`;
+}
+function bindPlateCheck() {
+  const p = document.getElementById('c-plate'); if (!p) return;
+  p.addEventListener('input', () => {
+    const msg = document.getElementById('c-plate-msg'); const hit = allCars().find((c) => normPlate(c.plate) === normPlate(p.value));
+    if (hit && p.value.trim()) { msg.style.color = 'var(--warn)'; msg.textContent = `이미 ${nameOf(hit.ownerId)}님이 등록한 차량입니다. 등록자에게 공동 사용자로 추가해 달라고 요청하세요. 추가되면 바로 이 차량을 선택할 수 있습니다.`; }
+    else { msg.style.color = ''; msg.textContent = '처음 등록하는 사람이 이 차량의 최초 등록자가 되어 공동 사용자를 추가할 수 있습니다.'; }
+  });
+}
+function readCarFields() {
+  const model = document.getElementById('c-model').value.trim(); const plate = document.getElementById('c-plate').value.trim(); const odoRaw = document.getElementById('c-odo').value.trim();
+  if (!model) return { error: '차종을 입력해 주세요.' };
+  if (!plate) return { error: '자동차등록번호를 입력해 주세요.' };
+  if (!odoRaw) return { error: '현재 계기판 거리를 입력해 주세요.' };
+  const hit = allCars().find((c) => normPlate(c.plate) === normPlate(plate));
+  if (hit) return { error: `이미 ${nameOf(hit.ownerId)}님이 등록한 차량입니다. 등록자에게 공동 사용자로 추가해 달라고 요청하세요.` };
+  return { model, plate, startOdo: int(odoRaw) };
+}
+async function registerCar({ model, plate, startOdo }) {
+  const carId = newId(); const ref = S.db.doc(`vehicles/${S.uid}`);
+  const car = { model, plate, startOdo, startDate: todayStr(), members: [], createdAt: new Date().toISOString() };
+  const snap = await retry(() => ref.get());
+  if (snap.exists) await retry(() => ref.update({ cars: { [carId]: car } })); else await retry(() => ref.set({ cars: { [carId]: car } }));
+  return S.uid + '~' + carId;
+}
+function vNewCar() {
+  const from = S.params.from || 'settings';
+  app.innerHTML = `<div class="wrap">${topbar('차량 등록', from)}<section class="card">${carFields()}</section><p class="warnbox" id="s-err" hidden style="margin:0"></p><button type="button" class="btn primary block" id="c-save">등록</button></div>${from === 'setup' ? '' : tabs('settings')}`;
+  bindCommon(); bindPlateCheck();
+  document.getElementById('c-save').onclick = async (e) => {
+    const err = document.getElementById('s-err'); const r = readCarFields(); if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+    e.target.disabled = true;
+    try { const key = await registerCar(r); if (me().setupDone && !me().defaultCar) await S.db.doc(`members/${S.uid}`).update({ defaultCar: key }); toast('차량을 등록했습니다'); go(from); } catch (x) { e.target.disabled = false; err.textContent = errMsg(x); err.hidden = false; }
+  };
+}
+
+/* ---------- SETTINGS ---------- */
+function vSettings() {
+  const mem = me(); const cars = myCars(); let wd = workdays(mem).slice();
+  app.innerHTML = `<div class="wrap">
+    <h1>설정</h1>
+    <section class="card">
+      <h2>내 정보</h2>
+      <div class="row"><span class="lbl">사용자</span><b>${esc(nameOf(S.uid))}</b></div>
+      <div class="field"><label for="t-dept">부서</label><input class="input" id="t-dept" value="${esc(mem.dept || '')}" maxlength="30"></div>
+      <div class="field"><label for="t-commute">하루 출퇴근 거리 (왕복, km)</label><input class="input num" id="t-commute" inputmode="numeric" value="${esc(mem.commute ?? '')}"></div>
+      <fieldset style="border:0;margin:0;padding:0" class="field"><legend class="lbl" style="padding-bottom:6px">출근 요일</legend><div class="dows">${[...DOW].map((x, i) => `<button type="button" data-wd="${i}" aria-pressed="${wd.includes(i)}">${x}</button>`).join('')}</div></fieldset>
+      <div class="field"><label for="t-car">기본 차량</label><select class="input" id="t-car">${cars.map((c) => `<option value="${esc(c.key)}" ${c.key === defaultCarKey() ? 'selected' : ''}>${esc(carLabel(c))}</option>`).join('')}</select></div>
+      <button type="button" class="btn primary" id="t-save">내 정보 저장</button>
+    </section>
+    <section class="card">
+      <div class="row"><h2>내 차량</h2><button type="button" class="btn small" data-go="newCar">차량 추가 등록</button></div>
+      <div class="list">${cars.length ? cars.map((c) => `<div class="li"><span class="t"><b style="font-weight:500">${esc(carLabel(c))}</b><span class="tiny">${c.ownerId === S.uid ? '내가 최초 등록자' : '등록자 ' + esc(nameOf(c.ownerId))} · 사용자 ${c.members.length + 1}명</span></span>${c.ownerId === S.uid || S.isAdmin ? `<button type="button" class="btn small" data-go="carMembers" data-params='${JSON.stringify({ key: c.key })}'>공동 사용자</button>` : '<span class="badge gray">공동 사용자</span>'}</div>`).join('') : '<p class="sub" style="margin:0">등록된 차량이 없습니다.</p>'}</div>
+    </section>
+    <section class="card"><h2>내가 볼 수 있는 정보</h2><p class="sub" style="margin:0">${S.isAdmin ? '관리자 권한입니다. 모든 사용자의 운행 기록을 보고 고칠 수 있습니다.' : '내가 입력한 운행 기록만 볼 수 있습니다. 공용 차량은 마지막 계기판 숫자만 공유됩니다.'}</p></section>
+  </div>${tabs('settings')}`;
+  bindCommon();
+  app.querySelectorAll('[data-wd]').forEach((b) => b.onclick = () => { const i = +b.dataset.wd; wd = wd.includes(i) ? wd.filter((x) => x !== i) : [...wd, i].sort(); b.setAttribute('aria-pressed', String(wd.includes(i))); });
+  document.getElementById('t-save').onclick = async () => {
+    const body = { dept: document.getElementById('t-dept').value.trim(), commute: int(document.getElementById('t-commute').value), workdays: wd };
+    const car = document.getElementById('t-car'); if (car && car.value) body.defaultCar = car.value;
+    try { await retry(() => S.db.doc(`members/${S.uid}`).update(body)); toast('저장했습니다'); } catch (e) { toast(errMsg(e)); }
+  };
+}
+
+/* ---------- CAR MEMBERS ---------- */
+function vCarMembers() {
+  const c = carByKey(S.params.key);
+  if (!c) return go('settings');
+  const canManage = c.ownerId === S.uid || S.isAdmin;
+  app.innerHTML = `<div class="wrap">
+    ${topbar('공동 사용자', 'settings')}
+    <section class="card" style="gap:4px"><b>${esc(carLabel(c))}</b><span class="tiny">최초 등록자: ${esc(nameOf(c.ownerId))}${c.ownerId === S.uid ? ' (나)' : ''} · 등록자${S.isAdmin ? '와 관리자' : ''}만 공동 사용자를 추가·삭제할 수 있습니다</span></section>
+    ${canManage ? `<section class="card">
+      <div class="field"><label for="q">사용자 검색</label><input class="input" id="q" type="search" placeholder="이름 또는 부서" autocomplete="off"></div>
+      <span class="tiny">${S.isAdmin ? '회사 구성원 전체에서 검색합니다.' : '운행일지를 한 번 이상 연 같은 회사 구성원이 검색됩니다.'}</span>
+      <div class="list" id="results"></div>
+    </section>` : ''}
+    <section class="card"><h2 id="mcount"></h2><div class="list" id="mlist"></div></section>
+    <section class="infobox"><b>공동 사용자끼리 보이는 정보</b><br>서로의 운행 기록(목적·거리·비고)은 보이지 않습니다. 차량의 마지막 계기판 값만 공유되어 ⑤ 주행 전이 자동으로 이어집니다. 추가한 사람이 이 앱을 열 수 있으려면 아티팩트 소유자가 Share 메뉴에서 그 사람에게 공유해야 합니다.</section>
+  </div>${tabs('settings')}`;
+  bindCommon();
+  let members = c.members.slice();
+  const save = async (next) => {
+    try { await retry(() => S.db.doc(`vehicles/${c.ownerId}`).update({ cars: { [c.carId]: { members: next } } })); members = next; paintMembers(); runSearch(); toast('저장했습니다'); } catch (e) { toast(errMsg(e)); }
+  };
+  function paintMembers() {
+    document.getElementById('mcount').textContent = `이 차량 사용자 ${members.length + 1}명`;
+    const rows = [`<div class="li"><span class="t"><b style="font-weight:500">${esc(nameOf(c.ownerId))}</b><span class="tiny">${esc((S.members[c.ownerId] || {}).dept || '')}</span></span><span class="badge">최초 등록자</span></div>`];
+    members.forEach((id) => rows.push(`<div class="li"><span class="t"><b style="font-weight:500">${esc(nameOf(id))}</b><span class="tiny">${esc((S.members[id] || {}).dept || '')}</span></span>${canManage ? `<button type="button" class="btn small" data-rm="${esc(id)}" aria-label="${esc(nameOf(id))} 삭제">삭제</button>` : ''}</div>`));
+    const box = document.getElementById('mlist'); box.innerHTML = rows.join('');
+    box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => save(members.filter((x) => x !== b.dataset.rm)));
+  }
+  let seq = 0;
+  async function runSearch() {
+    const qEl = document.getElementById('q'); if (!qEl) return;
+    const q = qEl.value.trim(); const my = ++seq; const box = document.getElementById('results');
+    if (!q) { box.innerHTML = ''; return; }
+    const hits = new Map();
+    for (const [id, m] of Object.entries(S.members)) {
+      if (id === c.ownerId) continue;
+      if ((S.names[id] || '').includes(q) || String(m.dept || '').includes(q)) hits.set(id, { id, name: S.names[id] || '', dept: m.dept || '' });
+    }
+    if (S.isAdmin) { try { const ps = await S.user.search(q); ps.forEach((p) => { if (p.id !== c.ownerId) { S.names[p.id] = p.name; if (!hits.has(p.id)) hits.set(p.id, { id: p.id, name: p.name, dept: (S.members[p.id] || {}).dept || '' }); } }); } catch (_) {} }
+    if (my !== seq) return;
+    const list = [...hits.values()].filter((h) => h.name).slice(0, 12);
+    box.innerHTML = list.length ? list.map((h) => `<div class="li"><span class="t"><b style="font-weight:500"></b><span class="tiny"></span></span>${members.includes(h.id) ? '<span class="badge gray">등록됨</span>' : `<button type="button" class="btn small" data-add="${esc(h.id)}">추가</button>`}</div>`).join('') : '<p class="sub" style="margin:8px 0 0">검색 결과가 없습니다. 상대방이 운행일지를 먼저 한 번 열어야 합니다.</p>';
+    box.querySelectorAll('.li').forEach((li, i) => { li.querySelector('b').textContent = list[i].name; li.querySelector('.tiny').textContent = list[i].dept; });
+    box.querySelectorAll('[data-add]').forEach((b) => { const h = list.find((x) => x.id === b.dataset.add); b.setAttribute('aria-label', `${h.name} 추가`); b.onclick = () => save([...members, b.dataset.add]); });
+  }
+  const q = document.getElementById('q'); if (q) q.addEventListener('input', runSearch);
+  paintMembers();
+}
+
+/* ---------- EXPORT ---------- */
+function periodOf(p) {
+  const t = todayStr(); const y = Number(p.year || (p.ym || t).slice(0, 4));
+  if (p.kind === 'year') return { from: `${y}-01-01`, to: `${y}-12-31`, label: `${y} 사업연도`, full: true, key: `${y}` };
+  if (p.kind === 'quarter') { const q = Number(p.q || Math.floor(parse(t).getMonth() / 3) + 1); const m1 = (q - 1) * 3 + 1; const ym2 = `${y}-${pad(m1 + 2)}`; return { from: `${y}-${pad(m1)}-01`, to: `${ym2}-${pad(daysInMonth(ym2))}`, label: `${y}년 ${q}분기`, full: false, key: `${y}-Q${q}` }; }
+  const ym = p.ym || prevYm(t.slice(0, 7)); return { from: `${ym}-01`, to: `${ym}-${pad(daysInMonth(ym))}`, label: ymLabel(ym), full: false, key: ym };
+}
+function vExport() {
+  const t = todayStr(); const p = Object.assign({ kind: 'month', ym: prevYm(t.slice(0, 7)) }, S.params);
+  const per = periodOf(p); const cars = S.isAdmin ? allCars() : myCars();
+  const sel = p.cars || cars.map((c) => c.key);
+  const y = Number(per.from.slice(0, 4));
+  const ymOpts = Array.from({ length: 18 }, (_, i) => prevYm(t.slice(0, 7), i));
+  const lastYm = prevYm(t.slice(0, 7));
+  const past = Object.entries(S.exportsLog).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
+  app.innerHTML = `<div class="wrap">
+    <h1>내보내기</h1>
+    ${S.isAdmin && !S.exportsLog[lastYm] ? `<section class="banner" role="status"><div><b style="font-size:15px">${ymLabel(lastYm)} 운행일지 마감</b><div class="tiny">미입력 현황을 확인한 뒤 받으세요.</div></div><button type="button" class="btn light" id="quickLast">${ymLabel(lastYm)}분 선택</button></section>` : ''}
+    <section class="card">
+      <span class="lbl">기간</span>
+      <div class="seg" role="group" aria-label="기간 단위">${[['month', '월별'], ['quarter', '분기'], ['year', '사업연도']].map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${p.kind === k}">${l}</button>`).join('')}</div>
+      ${p.kind === 'month' ? `<select class="input" id="x-ym" aria-label="월 선택">${ymOpts.map((m) => `<option value="${m}" ${m === (p.ym) ? 'selected' : ''}>${ymLabel(m)}</option>`).join('')}</select>` : ''}
+      ${p.kind !== 'month' ? `<div class="grid2"><select class="input" id="x-year" aria-label="연도">${[0, 1, 2].map((k) => `<option value="${y0(t) - k}" ${y0(t) - k === y ? 'selected' : ''}>${y0(t) - k}년</option>`).join('')}</select>${p.kind === 'quarter' ? `<select class="input" id="x-q" aria-label="분기">${[1, 2, 3, 4].map((q) => `<option value="${q}" ${q === Number(per.key.split('Q')[1]) ? 'selected' : ''}>${q}분기</option>`).join('')}</select>` : ''}</div>` : ''}
+      <span class="tiny">${esc(fmtFull(per.from))} ~ ${esc(fmtFull(per.to))}</span>
+      <span class="lbl">차량</span>
+      <div style="display:flex;flex-direction:column;gap:4px">${cars.length ? cars.map((c) => `<label class="row" style="justify-content:flex-start;min-height:44px"><input type="checkbox" data-car="${esc(c.key)}" ${sel.includes(c.key) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--accent)"> ${esc(carLabel(c))}</label>`).join('') : '<span class="sub">등록된 차량이 없습니다.</span>'}</div>
+      ${S.isAdmin ? '' : '<span class="tiny">일반 사용자는 본인이 입력한 기록만 파일에 들어갑니다.</span>'}
+    </section>
+    <section class="card" id="check"><span class="sub">점검 결과를 계산하는 중입니다…</span></section>
+    <button type="button" class="btn primary block" id="dl" disabled>엑셀 다운로드 (.xlsx)</button>
+    <p class="tiny" style="margin:-6px 0 0;text-align:center">업무용승용차 운행기록부 별지 서식 · 하단 ⑪⑫⑬ 요약 포함 · 저장 확인 창이 뜹니다</p>
+    ${S.isAdmin && past.length ? `<section class="card"><h2>지난 마감본</h2><div class="list">${past.map(([k, v]) => `<div class="li"><span class="t"><b style="font-weight:500">${esc(k.length === 7 ? ymLabel(k) : k)}</b><span class="tiny">${esc(String(v.at || '').slice(0, 10))} · ${esc(nameOf(v.by))}</span></span><button type="button" class="btn small" data-again="${esc(k)}">다시 받기</button></div>`).join('')}</div></section>` : ''}
+  </div>${tabs('export')}`;
+  bindCommon();
+  const reg = (q) => go('export', Object.assign({}, p, q));
+  app.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => reg({ kind: b.dataset.kind }));
+  const xym = document.getElementById('x-ym'); if (xym) xym.onchange = () => reg({ ym: xym.value });
+  const xy = document.getElementById('x-year'); if (xy) xy.onchange = () => reg({ year: xy.value });
+  const xq = document.getElementById('x-q'); if (xq) xq.onchange = () => reg({ q: xq.value });
+  const ql = document.getElementById('quickLast'); if (ql) ql.onclick = () => reg({ kind: 'month', ym: lastYm });
+  app.querySelectorAll('[data-again]').forEach((b) => b.onclick = () => { const k = b.dataset.again; reg(k.length === 7 ? { kind: 'month', ym: k } : k.includes('Q') ? { kind: 'quarter', year: k.slice(0, 4), q: k.split('Q')[1] } : { kind: 'year', year: k }); });
+  app.querySelectorAll('[data-car]').forEach((b) => b.onchange = () => reg({ cars: [...app.querySelectorAll('[data-car]:checked')].map((x) => x.dataset.car) }));
+  prepareExport(per, cars.filter((c) => sel.includes(c.key)));
+}
+const y0 = (t) => Number(t.slice(0, 4));
+async function loadRecords(fromD, toD) {
+  // returns [{uid, date, rec}] for the viewer's visible scope
+  const months = []; for (let ym = ymOf(fromD); ym <= ymOf(toD); ym = prevYm(ym, -1)) months.push(ym);
+  const uids = S.isAdmin ? Object.keys(S.members) : [S.uid];
+  const out = [];
+  await Promise.all(uids.flatMap((uid) => months.map(async (ym) => {
+    let data;
+    if (uid === S.uid) data = S.myMonths[ym];
+    else { try { const s = await retry(() => S.db.doc(`trips/${uid}/months/${ym}`).get()); data = s.exists ? s.data() : null; } catch (_) { data = null; } }
+    for (const [d, r] of Object.entries((data && data.days) || {})) if (d >= fromD && d <= toD) out.push({ uid, date: d, rec: r });
+  })));
+  return out;
+}
+async function prepareExport(per, cars) {
+  const box = document.getElementById('check'); const btn = document.getElementById('dl');
+  if (!cars.length) { box.innerHTML = '<span class="sub">차량을 하나 이상 선택하세요.</span>'; return; }
+  const earliest = cars.map((c) => c.startDate).filter(Boolean).sort()[0] || per.from;
+  const all = await loadRecords(S.isAdmin && earliest < per.from ? earliest : per.from, per.to);
+  if (S.view !== 'export') return;
+  const t = todayStr(); const end = per.to < t ? per.to : addDays(t, -1);
+  const sheets = cars.map((c) => {
+    const recs = all.filter((x) => x.rec.carKey === c.key && !x.rec.none);
+    const inPer = recs.filter((x) => x.date >= per.from).sort((a, b) => a.date.localeCompare(b.date) || String(a.rec.updatedAt).localeCompare(String(b.rec.updatedAt)));
+    const priorTotal = S.isAdmin ? recs.filter((x) => x.date < per.from).reduce((s, x) => s + totalOf(x.rec), 0) : 0;
+    const userIds = [c.ownerId, ...c.members];
+    // missing: dates in period (from car start) on which no car user recorded anything (admin), or my own missing workdays
+    const recDates = new Set(all.filter((x) => x.rec.carKey === c.key).map((x) => x.date));
+    const startD = c.startDate > per.from ? c.startDate : per.from;
+    let miss = [];
+    if (S.isAdmin) { if (startD <= end) miss = rangeDates(startD, end).filter((d) => { const dw = dowOf(d); return dw !== 0 && dw !== 6 && !recDates.has(d); }); }
+    else miss = missingDays(Object.fromEntries(all.filter((x) => x.uid === S.uid).map((x) => [x.date, x.rec])), me(), startD, end);
+    const tot = inPer.reduce((s, x) => s + totalOf(x.rec), 0); const bus = inPer.reduce((s, x) => s + int(x.rec.commute) + int(x.rec.biz), 0);
+    return { car: c, rows: inPer, startOdo: c.startOdo + priorTotal, miss, tot, bus, userIds };
+  });
+  await resolveNames(sheets.flatMap((s) => s.rows.map((r) => r.uid)));
+  box.innerHTML = `<div class="row"><h2>내보내기 전 점검</h2><span class="tiny">${esc(per.label)}</span></div>
+    ${sheets.map((s) => `<div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px solid var(--line)">
+      <b style="font-size:14px">${esc(carLabel(s.car))}</b>
+      <span class="tiny" style="color:var(--ok)">✓ ⑦ 주행거리 = ⑧ 출퇴근 + ⑨ 일반업무 + 개인사용 (엑셀 수식)</span>
+      <span class="tiny" style="color:var(--ok)">✓ ⑤ 주행 전 = 이전 행 ⑥ 주행 후 (엑셀 수식으로 연결)</span>
+      ${s.miss.length ? `<span class="tiny" style="color:var(--warn)">미입력 평일 ${s.miss.length}일 (${esc(s.miss.slice(0, 5).map(fmtD).join(', '))}${s.miss.length > 5 ? ' 외' : ''})</span>` : '<span class="tiny" style="color:var(--ok)">✓ 미입력 평일 없음</span>'}
+      <div class="grid3"><div><div class="tiny">⑪ 총주행</div><b class="num">${num(s.tot)} km</b></div><div><div class="tiny">⑫ 업무사용</div><b class="num">${num(s.bus)} km</b></div><div><div class="tiny">⑬ 사용비율</div><b class="num">${s.tot ? (Math.round(s.bus / s.tot * 1000) / 10) + '%' : '—'}</b></div></div>
+    </div>`).join('')}`;
+  btn.disabled = false;
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = '파일을 만드는 중…';
+    try {
+      const blob = await buildXlsx(per, sheets);
+      const dl = await claude.use('downloads');
+      if (!dl) { toast('이 화면에서는 파일 저장을 사용할 수 없습니다'); return; }
+      const fname = `업무용승용차_운행기록부_${per.key}${sheets.length === 1 ? '_' + normPlate(sheets[0].car.plate) : ''}.xlsx`;
+      await dl.save({ filename: fname, data: blob });
+      toast('파일을 저장했습니다');
+      if (S.isAdmin) { try { const ref = S.db.doc('settings/exports'); const s = await ref.get(); const entry = { [per.key]: { at: new Date().toISOString(), by: S.uid } }; if (s.exists) await ref.update(entry); else await ref.set(entry); } catch (_) {} }
+    } catch (e) {
+      const c = e && e.code;
+      toast(c === 'declined' ? '저장을 취소했습니다' : c === 'rate_limited' ? '이미 저장 창이 열려 있습니다' : c === 'lib' ? '엑셀 생성 도구를 불러오지 못했습니다. 네트워크를 확인해 주세요.' : '파일을 만들지 못했습니다');
+    } finally { btn.disabled = false; btn.textContent = '엑셀 다운로드 (.xlsx)'; }
+  };
+}
+
+/* ---------- XLSX (ExcelJS, loaded on demand) ---------- */
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function excel() {
+  if (window.ExcelJS) return window.ExcelJS;
+  try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'); }
+  catch (_) { try { await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'); } catch (e) { throw { code: 'lib' }; } }
+  if (!window.ExcelJS) throw { code: 'lib' };
+  return window.ExcelJS;
+}
+async function buildXlsx(per, sheets) {
+  const ExcelJS = await excel();
+  const wb = new ExcelJS.Workbook(); wb.creator = '법인차량 운행일지';
+  const used = new Set();
+  const thin = { style: 'thin', color: { argb: 'FF000000' } }; const border = { top: thin, left: thin, bottom: thin, right: thin };
+  const hdrFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+  const sumFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDDEBF7' } };
+  const font = { name: '맑은 고딕', size: 10 };
+  const [fy, fm, fd] = per.from.split('-').map(Number); const [ty, tm, td] = per.to.split('-').map(Number);
+  for (const sh of sheets) {
+    let nm = normPlate(sh.car.plate).replace(/[\\/?*[\]:]/g, '').slice(0, 28) || '차량'; let k = 2; const base = nm; while (used.has(nm)) nm = base + '_' + k++; used.add(nm);
+    const ws = wb.addWorksheet(nm, { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    ws.columns = [1.6, 14, 14, 12, 16, 16, 13, 13, 13, 24, 2.6, 11].map((w) => ({ width: w }));
+    const put = (addr, v, o = {}) => { const c = ws.getCell(addr); c.value = v; c.font = Object.assign({}, font, o.font || {}); c.alignment = Object.assign({ vertical: 'middle', horizontal: 'center', wrapText: true }, o.align || {}); if (o.fill) c.fill = o.fill; if (o.border !== false) c.border = border; if (o.fmt) c.numFmt = o.fmt; return c; };
+    const box = (range, v, o = {}) => { ws.mergeCells(range); const [a, b] = range.split(':'); put(a, v, o); const s = ws.getCell(a); const e = ws.getCell(b); for (let r = s.row; r <= e.row; r++) for (let cc = s.col; cc <= e.col; cc++) ws.getCell(r, cc).border = border; };
+    put('B1', '[업무용승용차 운행기록에 관한 별지 서식] <2016. 4. 1. 제정>', { border: false, align: { horizontal: 'left' }, font: { size: 9 } });
+    box('B2:B3', '사업연도', { fill: hdrFill });
+    box('C2:C3', `${fy}. ${fm}. ${fd}\n~ ${ty}. ${tm}. ${td}`);
+    box('D2:G3', '업무용승용차 운행기록부', { font: { size: 16, bold: true } });
+    put('H2', '법인명', { fill: hdrFill }); box('I2:J2', S.corp.name || '');
+    put('H3', '사업자등록번호', { fill: hdrFill }); box('I3:J3', S.corp.bizNo || '');
+    put('B5', '1.기본 정보', { border: false, align: { horizontal: 'left' }, font: { bold: true } });
+    box('B6:C6', '①차종', { fill: hdrFill }); box('D6:F6', '②자동차등록번호', { fill: hdrFill });
+    box('B7:C7', sh.car.model); box('D7:F7', sh.car.plate);
+    put('B9', '2.업무용 사용비율 계산', { border: false, align: { horizontal: 'left' }, font: { bold: true } });
+    box('B10:B12', '③\n사용일자\n(요일)', { fill: hdrFill }); box('C10:D10', '④사용자', { fill: hdrFill }); box('E10:J10', '운 행    내  역', { fill: hdrFill });
+    box('C11:C12', '부서', { fill: hdrFill }); box('D11:D12', '성명', { fill: hdrFill });
+    box('E11:E12', '⑤주행 전\n계기판의 거리(km)', { fill: hdrFill }); box('F11:F12', '⑥주행 후\n계기판의 거리(km)', { fill: hdrFill });
+    box('G11:G12', '⑦\n주행거리(km)', { fill: hdrFill }); box('H11:I11', '업무용 사용거리(km)', { fill: hdrFill });
+    put('H12', '⑧\n출.퇴근용(km)', { fill: hdrFill }); put('I12', '⑨\n일반업무용(km)', { fill: hdrFill });
+    box('J11:J12', '⑩비  고', { fill: hdrFill }); box('L11:L12', '개인사용분', { fill: hdrFill });
+    ws.getRow(2).height = 22; ws.getRow(3).height = 22; ws.getRow(11).height = 20; ws.getRow(12).height = 34;
+    // rows: admin = every date in the period (records, or blank day rows); user = own records only
+    const rows = [];
+    if (S.isAdmin) {
+      const byDate = {}; sh.rows.forEach((x) => (byDate[x.date] = byDate[x.date] || []).push(x));
+      for (const d of rangeDates(per.from, per.to)) { if (byDate[d]) byDate[d].forEach((x) => rows.push(x)); else rows.push({ date: d, blank: true }); }
+    } else rows.push(...sh.rows);
+    let r = 13; let odo = S.isAdmin ? sh.startOdo : (sh.rows[0] ? int(sh.rows[0].rec.before) : sh.car.startOdo);
+    for (const x of rows) {
+      const rec = x.rec || {}; const com = x.blank ? 0 : int(rec.commute), biz = x.blank ? 0 : int(rec.biz), prv = x.blank ? 0 : int(rec.priv);
+      const tot = com + biz + prv; const before = odo; const after = before + tot;
+      const dt = parse(x.date); const dcell = put(`B${r}`, new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate())), { fmt: 'yyyy-mm-dd(aaa)' });
+      dcell.numFmt = 'yyyy-mm-dd(aaa)';
+      put(`C${r}`, x.blank ? '' : (rec.dept || (S.members[x.uid] || {}).dept || ''));
+      put(`D${r}`, x.blank ? '' : (S.names[x.uid] || ''));
+      put(`E${r}`, r === 13 ? before : { formula: `F${r - 1}`, result: before }, { fmt: '#,##0', align: { horizontal: 'right' } });
+      put(`F${r}`, { formula: `E${r}+G${r}`, result: after }, { fmt: '#,##0', align: { horizontal: 'right' } });
+      put(`G${r}`, { formula: `H${r}+I${r}+L${r}`, result: tot }, { fmt: '#,##0', align: { horizontal: 'right' } });
+      put(`H${r}`, com || null, { fmt: '#,##0', align: { horizontal: 'right' } });
+      put(`I${r}`, biz || null, { fmt: '#,##0', align: { horizontal: 'right' } });
+      put(`J${r}`, x.blank ? '' : (rec.note || ''), { align: { horizontal: 'left' } });
+      put(`L${r}`, prv, { fmt: '#,##0', align: { horizontal: 'right' } });
+      odo = after; r++;
+    }
+    if (!S.isAdmin) {
+      // own-records-only file: use each record's stored odometer as 주행 전 so gaps from other drivers stay visible
+      let rr = 13; for (const x of rows) { ws.getCell(`E${rr}`).value = int(x.rec.before); ws.getCell(`F${rr}`).value = { formula: `E${rr}+G${rr}`, result: int(x.rec.before) + totalOf(x.rec) }; rr++; }
+    }
+    const last = Math.max(13, r - 1); const s = r + 1;
+    const tot = sh.tot, bus = sh.bus;
+    const lbl = per.full ? '사업연도' : '해당 기간';
+    box(`B${s}:D${s}`, `⑪ ${lbl} 총주행거리(km)`, { fill: sumFill, font: { bold: true } });
+    box(`E${s}:G${s}`, `⑫ ${lbl} 업무용 사용거리(km)`, { fill: sumFill, font: { bold: true } });
+    box(`H${s}:J${s}`, '⑬ 업무사용비율(%)\n(⑫/⑪)', { fill: sumFill, font: { bold: true } });
+    ws.getRow(s).height = 30;
+    box(`B${s + 1}:D${s + 1}`, { formula: `SUM(G13:G${last})`, result: tot }, { fmt: '#,##0', font: { bold: true, size: 12 } });
+    box(`E${s + 1}:G${s + 1}`, { formula: `SUM(H13:H${last})+SUM(I13:I${last})`, result: bus }, { fmt: '#,##0', font: { bold: true, size: 12 } });
+    box(`H${s + 1}:J${s + 1}`, { formula: `IF(B${s + 1}=0,0,E${s + 1}/B${s + 1})`, result: tot ? bus / tot : 0 }, { fmt: '0.00%', font: { bold: true, size: 12 } });
+    ws.getRow(s + 1).height = 26;
+    put(`B${s + 3}`, `※ 기간: ${per.from} ~ ${per.to}${S.isAdmin ? '' : ' · 본인 입력분만 포함'} · 개인사용분(L열)은 ⑦ 주행거리에 포함되고 ⑫ 업무용 사용거리에서는 제외됩니다.`, { border: false, align: { horizontal: 'left', wrapText: false }, font: { size: 9 } });
+    ws.views = [{ state: 'frozen', ySplit: 12 }];
+  }
+  const buf = await wb.xlsx.writeBuffer();
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+/* ---------- ADMIN ---------- */
+async function loadAdminMonth(ym) {
+  S.admin.loading = true; const out = {};
+  await Promise.all(Object.keys(S.members).map(async (uid) => {
+    if (uid === S.uid) { out[uid] = (S.myMonths[ym] || {}).days || {}; return; }
+    try { const s = await retry(() => S.db.doc(`trips/${uid}/months/${ym}`).get()); out[uid] = s.exists ? (s.data().days || {}) : {}; } catch (_) { out[uid] = {}; }
+  }));
+  S.admin.months[ym] = out; S.admin.loading = false;
+}
+async function vAdmin() {
+  if (!S.isAdmin) return go('home');
+  const t = todayStr(); const ym = S.params.ym || (Number(t.slice(8)) <= 5 ? prevYm(t.slice(0, 7)) : t.slice(0, 7)); const tab = S.params.tab || 'grid'; const uf = S.params.user || 'all';
+  const ymOpts = Array.from({ length: 18 }, (_, i) => prevYm(t.slice(0, 7), i));
+  const memIds = Object.keys(S.members).filter((id) => S.members[id].setupDone);
+  const head = `<div class="row" style="flex-wrap:wrap"><div><h1>관리</h1><span class="tiny">관리자 · 전체 사용자 조회</span></div>
+    <div class="seg" role="group" aria-label="관리 화면" style="min-width:280px">${[['grid', '운행기록부'], ['users', '사용자·차량'], ['corp', '법인 정보']].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div></div>`;
+  if (tab === 'corp') {
+    app.innerHTML = `<div class="wrap wide">${head}<section class="card" style="max-width:560px"><h2>엑셀 서식 머리글</h2>
+      <div class="field"><label for="k-name">법인명</label><input class="input" id="k-name" value="${esc(S.corp.name || '')}"></div>
+      <div class="field"><label for="k-biz">사업자등록번호</label><input class="input" id="k-biz" value="${esc(S.corp.bizNo || '')}" placeholder="000 - 00 - 00000"></div>
+      <button type="button" class="btn primary" id="k-save">저장</button></section>
+      <section class="card" style="max-width:560px"><h2>권한</h2><p class="sub" style="margin:0">관리자는 이 아티팩트를 "편집 가능"으로 공유받은 사람(소유자 포함)입니다. 일반 사용자는 "보기 가능"으로 공유하세요. 권한은 아티팩트의 Share 메뉴에서 바꿉니다.</p></section></div>${tabs('admin')}`;
+    bindCommon(); bindAdminTabs(ym, uf);
+    document.getElementById('k-save').onclick = async () => { try { await retry(() => S.db.doc('settings/corp').set({ name: document.getElementById('k-name').value.trim(), bizNo: document.getElementById('k-biz').value.trim() })); toast('저장했습니다'); } catch (e) { toast(errMsg(e)); } };
+    return;
+  }
+  if (tab === 'users') {
+    const cars = allCars();
+    app.innerHTML = `<div class="wrap wide">${head}
+      <section class="card"><h2>사용자 ${Object.keys(S.members).length}명</h2><div class="tablebox"><table><thead><tr><th>성명</th><th>부서</th><th class="r">출퇴근 거리</th><th>출근 요일</th><th>기본 차량</th><th>최초 설정</th></tr></thead><tbody>
+      ${Object.entries(S.members).map(([id, m]) => `<tr><td>${esc(nameOf(id))}</td><td>${esc(m.dept || '')}</td><td class="r num">${m.setupDone ? num(m.commute) + ' km' : '—'}</td><td>${m.setupDone ? esc(workdays(m).map((x) => DOW[x]).join('')) : '—'}</td><td>${esc(m.defaultCar ? carLabel(carByKey(m.defaultCar)) : '—')}</td><td>${m.setupDone ? '<span class="badge">완료</span>' : '<span class="badge warn">대기</span>'}</td></tr>`).join('')}
+      </tbody></table></div></section>
+      <section class="card"><h2>차량 ${cars.length}대</h2><div class="tablebox"><table><thead><tr><th>차종</th><th>자동차등록번호</th><th>최초 등록자</th><th>공동 사용자</th><th class="r">시작 계기판</th><th></th></tr></thead><tbody>
+      ${cars.map((c) => `<tr><td>${esc(c.model)}</td><td>${esc(c.plate)}</td><td>${esc(nameOf(c.ownerId))}</td><td>${esc(c.members.map(nameOf).join(', ') || '—')}</td><td class="r num">${num(c.startOdo)}</td><td><button type="button" class="btn small" data-go="carMembers" data-params='${JSON.stringify({ key: c.key })}'>공동 사용자 관리</button></td></tr>`).join('')}
+      </tbody></table></div></section></div>${tabs('admin')}`;
+    bindCommon(); bindAdminTabs(ym, uf); return;
+  }
+  // grid
+  app.innerHTML = `<div class="wrap wide">${head}<section class="card"><span class="sub">${ymLabel(ym)} 기록을 불러오는 중입니다…</span></section></div>${tabs('admin')}`;
+  bindCommon(); bindAdminTabs(ym, uf);
+  if (!S.admin.months[ym] || S.params.reload) await loadAdminMonth(ym);
+  if (S.view !== 'admin' || (S.params.tab || 'grid') !== 'grid') return;
+  const data = S.admin.months[ym];
+  const end = ym === t.slice(0, 7) ? addDays(t, -1) : `${ym}-${pad(daysInMonth(ym))}`;
+  const rows = []; let tot = 0, com = 0, biz = 0, missCnt = 0;
+  for (const uid of memIds) {
+    if (uf !== 'all' && uf !== uid) continue;
+    const m = S.members[uid]; const days = data[uid] || {};
+    const startD = m.setupDate || m.firstSeen || `${ym}-01`;
+    for (const d of monthDates(ym)) {
+      const r = days[d];
+      if (r) { rows.push({ uid, d, r }); if (!r.none) { tot += totalOf(r); com += int(r.commute); biz += int(r.biz); } }
+      else if (d <= end && d >= startD && workdays(m).includes(dowOf(d))) { rows.push({ uid, d, miss: true }); missCnt++; }
+    }
+  }
+  rows.sort((a, b) => a.d.localeCompare(b.d) || nameOf(a.uid).localeCompare(nameOf(b.uid)));
+  const done = !!S.exportsLog[ym];
+  app.innerHTML = `<div class="wrap wide">${head}
+    <div class="wrapflex">
+      <select class="input" id="a-ym" style="width:auto" aria-label="월 선택">${ymOpts.map((m) => `<option value="${m}" ${m === ym ? 'selected' : ''}>${ymLabel(m)}</option>`).join('')}</select>
+      <select class="input" id="a-user" style="width:auto" aria-label="사용자">${['all', ...memIds].map((id) => `<option value="${esc(id)}" ${id === uf ? 'selected' : ''}>${id === 'all' ? '사용자: 전체' : esc(nameOf(id))}</option>`).join('')}</select>
+      <button type="button" class="btn" id="a-reload">새로 고침</button>
+      <button type="button" class="btn primary" data-go="export" data-params='${JSON.stringify({ kind: 'month', ym })}'>${ymLabel(ym)} 별지 서식 다운로드</button>
+    </div>
+    <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <section class="card" style="gap:2px"><span class="tiny">⑪ 총주행거리</span><b class="big num">${num(tot)} km</b></section>
+      <section class="card" style="gap:2px"><span class="tiny">⑫ 업무용 사용거리</span><b class="big num">${num(com + biz)} km</b><span class="tiny">출퇴근 ${num(com)} · 일반업무 ${num(biz)}</span></section>
+      <section class="card" style="gap:2px"><span class="tiny">⑬ 업무사용비율</span><b class="big num">${tot ? Math.round((com + biz) / tot * 1000) / 10 + '%' : '—'}</b></section>
+      <section class="card" style="gap:2px;${missCnt ? 'background:var(--warn-weak);color:var(--warn)' : ''}"><span class="tiny" style="color:inherit">미입력 (출근 요일 기준)</span><b class="big num">${missCnt}일</b><span class="tiny" style="color:inherit">${done ? '마감본 다운로드 완료' : '마감본 미다운로드'}</span></section>
+    </div>
+    <section class="card" style="padding:0;overflow:hidden">
+      <div class="row tiny" style="padding:12px 16px">셀을 고치고 다른 칸으로 이동하면 바로 저장됩니다. 회색 값(⑤⑥⑦)은 자동 계산입니다.</div>
+      <div class="tablebox" style="border:0;border-radius:0;max-height:70vh"><table>
+        <thead><tr><th>③ 사용일자</th><th>④ 부서</th><th>성명</th><th>차량</th><th class="r">⑤ 주행 전</th><th class="r">⑥ 주행 후</th><th class="r">⑦ 주행거리</th><th class="r">⑧ 출퇴근</th><th class="r">⑨ 일반업무</th><th>⑩ 비고</th><th class="r">개인사용</th></tr></thead>
+        <tbody>${rows.length ? rows.map((x, i) => x.miss
+          ? `<tr class="miss"><td>${esc(fmtD(x.d))}</td><td>${esc(S.members[x.uid].dept || '')}</td><td>${esc(nameOf(x.uid))}</td><td colspan="8">미입력 · 운전자가 앱을 열면 홈에 안내됩니다</td></tr>`
+          : x.r.none ? `<tr><td>${esc(fmtD(x.d))}</td><td>${esc(x.r.dept || '')}</td><td>${esc(nameOf(x.uid))}</td><td>${esc(carLabel(carByKey(x.r.carKey)))}</td><td colspan="7" class="auto">운행 없음</td></tr>`
+          : `<tr data-i="${i}"><td>${esc(fmtD(x.d))}</td><td>${esc(x.r.dept || '')}</td><td>${esc(nameOf(x.uid))}</td><td>${esc(carByKey(x.r.carKey) ? carByKey(x.r.carKey).plate : '')}</td><td class="r num auto">${num(x.r.before)}</td><td class="r num auto" data-after>${num(x.r.after)}</td><td class="r num auto" data-total>${num(totalOf(x.r))}</td>
+              <td class="r"><input class="cell num" data-f="commute" aria-label="출퇴근" value="${int(x.r.commute)}" inputmode="numeric"></td><td class="r"><input class="cell num" data-f="biz" aria-label="일반업무" value="${int(x.r.biz)}" inputmode="numeric"></td><td><input class="cell note" data-f="note" aria-label="비고" value="${esc(x.r.note || '')}" maxlength="80"></td><td class="r"><input class="cell num" data-f="priv" aria-label="개인사용" value="${int(x.r.priv)}" inputmode="numeric"></td></tr>`).join('') : '<tr><td colspan="11" class="auto">이 달 기록이 없습니다.</td></tr>'}</tbody>
+      </table></div>
+    </section></div>${tabs('admin')}`;
+  bindCommon(); bindAdminTabs(ym, uf);
+  document.getElementById('a-ym').onchange = (e) => go('admin', { tab: 'grid', ym: e.target.value, user: uf });
+  document.getElementById('a-user').onchange = (e) => go('admin', { tab: 'grid', ym, user: e.target.value });
+  document.getElementById('a-reload').onclick = () => go('admin', { tab: 'grid', ym, user: uf, reload: true });
+  app.querySelectorAll('tr[data-i] input.cell').forEach((inp) => inp.addEventListener('change', async () => {
+    const tr = inp.closest('tr'); const x = rows[+tr.dataset.i];
+    const val = (f) => tr.querySelector(`[data-f="${f}"]`).value;
+    const hist = (Array.isArray(x.r.history) ? x.r.history : []).slice(-9).concat([{ at: new Date().toISOString(), by: S.uid, commute: int(x.r.commute), biz: int(x.r.biz), priv: int(x.r.priv), note: x.r.note || '' }]);
+    const r = Object.assign({}, x.r, { commute: int(val('commute')), biz: int(val('biz')), priv: int(val('priv')), note: String(val('note')).trim().slice(0, 80), updatedAt: new Date().toISOString(), updatedBy: S.uid, history: hist });
+    r.after = int(r.before) + totalOf(r);
+    try {
+      await writeDays(x.uid, { [x.d]: r }); x.r = r; S.admin.months[ym][x.uid][x.d] = r;
+      tr.querySelector('[data-total]').textContent = num(totalOf(r)); tr.querySelector('[data-after]').textContent = num(r.after);
+      toast(`${nameOf(x.uid)} ${fmtD(x.d)} 저장했습니다 (이전 값은 변경 이력에 보관)`);
+    } catch (e) { toast(errMsg(e)); }
+  }));
+}
+function bindAdminTabs(ym, uf) {
+  app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => go('admin', { tab: b.dataset.tab, ym, user: uf }));
+}
+
+boot().catch(() => renderBlocked('운행일지를 여는 중 문제가 생겼습니다. 페이지를 다시 열어 주세요.'));
+})();
+</script>
