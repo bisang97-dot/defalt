@@ -164,8 +164,8 @@ const svg = (k, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="cur
 /* ---------- state ---------- */
 const S = {
   db: null, user: null, me: null, uid: null, isAdmin: false,
-  members: {}, vehicles: {}, odo: {}, myMonths: {}, corp: {}, exportsLog: {},
-  loaded: { members: false, vehicles: false, myMonths: false },
+  members: {}, vehicles: {}, cars: {}, odo: {}, myMonths: {}, corp: {}, exportsLog: {},
+  loaded: { members: false, vehicles: false, cars: false, myMonths: false },
   view: 'home', params: {}, names: {},
   admin: { ym: prevYm(todayStr().slice(0, 7), 0), user: 'all', months: {}, loading: false },
 };
@@ -182,20 +182,23 @@ async function retry(fn) {
     throw e;
   }
 }
-function errMsg(e) {
-  const c = e && e.code;
+function errMsg(e) { const c = e && e.code; return errText(c) + (c ? ` (오류 코드: ${c})` : ''); }
+function errText(c) {
   if (c === 'quota_exceeded') return '저장 공간이 가득 찼습니다. 관리자에게 알려 주세요.';
   if (c === 'resource_exhausted') return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
-  if (c === 'invalid_argument') return '이 항목을 저장할 권한이 없습니다.';
+  if (c === 'invalid_argument') return '저장이 거부되었습니다. 이 항목을 고칠 권한이 없거나 입력 형식이 맞지 않습니다.';
   if (c === 'revoked') return '접근 권한이 바뀌었습니다. 페이지를 다시 열어 주세요.';
   return '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 }
 
 /* ---------- derived data ---------- */
+const carObj = (ownerId, carId, c) => ({ key: ownerId + '~' + carId, ownerId, carId, model: c.model || '', plate: c.plate || '', startOdo: int(c.startOdo), startDate: c.startDate || '', members: Array.isArray(c.members) ? c.members : [] });
 function allCars() {
-  const out = [];
+  const out = []; const seen = new Set();
+  for (const [carId, c] of Object.entries(S.cars)) { if (!c || !c.ownerId) continue; seen.add(carId); out.push(carObj(c.ownerId, carId, c)); }
   for (const [ownerId, v] of Object.entries(S.vehicles)) {
     for (const [carId, c] of Object.entries((v && v.cars) || {})) {
+      if (seen.has(carId)) continue;
       out.push({ key: ownerId + '~' + carId, ownerId, carId, model: c.model || '', plate: c.plate || '', startOdo: int(c.startOdo), startDate: c.startDate || '', members: Array.isArray(c.members) ? c.members : [] });
     }
   }
@@ -203,6 +206,12 @@ function allCars() {
 }
 const carByKey = (k) => allCars().find((c) => c.key === k) || null;
 const myCars = () => allCars().filter((c) => c.ownerId === S.uid || c.members.includes(S.uid));
+const canManageCar = (c) => !!c && (c.ownerId === S.uid || c.members.includes(S.uid) || S.isAdmin);
+async function saveCarMembers(c, next) {
+  const ref = S.db.doc(`cars/${c.carId}`);
+  if (S.cars[c.carId]) await retry(() => ref.update({ members: next }));
+  else await retry(() => ref.set({ ownerId: c.ownerId, model: c.model, plate: c.plate, startOdo: c.startOdo, startDate: c.startDate, members: next, createdAt: new Date().toISOString() }));
+}
 const me = () => S.members[S.uid] || {};
 const myDays = () => { const out = {}; for (const m of Object.values(S.myMonths)) Object.assign(out, (m && m.days) || {}); return out; };
 const workdays = (mem) => Array.isArray(mem && mem.workdays) ? mem.workdays : [1, 2, 3, 4, 5];
@@ -304,6 +313,7 @@ async function boot() {
   const fail = (e) => { if (e && e.code === 'revoked') renderBlocked('접근 권한이 바뀌었습니다. 페이지를 다시 열어 주세요.'); };
   db.collection('members').onSnapshot((q) => { S.members = {}; q.docs.forEach((d) => { S.members[d.id] = d.data(); }); S.loaded.members = true; maybeFirstSeen(); onData(); }, fail);
   db.collection('vehicles').onSnapshot((q) => { S.vehicles = {}; q.docs.forEach((d) => { S.vehicles[d.id] = d.data(); }); S.loaded.vehicles = true; onData(); }, fail);
+  db.collection('cars').onSnapshot((q) => { S.cars = {}; q.docs.forEach((d) => { S.cars[d.id] = d.data(); }); S.loaded.cars = true; onData(); if (S.view === 'setup') refreshSetupCars(); }, fail);
   db.collection('odometer').onSnapshot((q) => { S.odo = {}; q.docs.forEach((d) => { S.odo[d.id] = d.data(); }); onData(); }, fail);
   db.collection(`trips/${S.uid}/months`).onSnapshot((q) => { S.myMonths = {}; q.docs.forEach((d) => { S.myMonths[d.id] = d.data(); }); S.loaded.myMonths = true; onData(); }, fail);
   db.doc('settings/corp').onSnapshot((d) => { S.corp = d.exists ? d.data() : {}; onData(); }, fail);
@@ -321,7 +331,7 @@ function renderBlocked(msg) {
 
 /* ---------- render ---------- */
 async function render() {
-  if (!S.loaded.members || !S.loaded.vehicles || !S.loaded.myMonths) return;
+  if (!S.loaded.members || !S.loaded.vehicles || !S.loaded.cars || !S.loaded.myMonths) return;
   const ids = new Set([S.uid, ...Object.keys(S.members)]);
   allCars().forEach((c) => { ids.add(c.ownerId); c.members.forEach((m) => ids.add(m)); });
   await resolveNames([...ids]);
@@ -582,21 +592,44 @@ function latestLogBefore(carKey, date) {
 }
 
 /* ---------- SETUP (first use) ---------- */
+let setupChoice = null;
+function setupCarsHtml() {
+  const cars = myCars();
+  if (setupChoice === null) setupChoice = cars.length ? 'shared' : 'new';
+  const seg = `<div class="seg" role="group" aria-label="차량 선택 방식"><button type="button" data-choice="shared" aria-pressed="${setupChoice === 'shared'}">공동 사용 차량 (${cars.length})</button><button type="button" data-choice="new" aria-pressed="${setupChoice === 'new'}">새 차량 등록</button></div>`;
+  if (setupChoice === 'shared') {
+    return `<span class="lbl">차량</span>${seg}` + (cars.length
+      ? `<div class="infobox">나를 공동 사용자로 추가한 차량입니다. 기본으로 쓸 차량을 고르세요. 시작한 뒤 이 차량의 공동 사용자를 함께 관리할 수 있습니다.</div>
+         <select class="input" id="s-car" aria-label="기본 차량">${cars.map((c) => `<option value="${esc(c.key)}">${esc(carLabel(c))} (등록자 ${esc(nameOf(c.ownerId))})</option>`).join('')}</select>`
+      : `<div class="warnbox" style="flex-direction:column;align-items:flex-start;gap:4px"><b>아직 나를 추가한 차량이 없습니다</b><span class="tiny" style="color:inherit">차량 등록자에게 공동 사용자 화면의 "운행일지를 연 사용자" 목록에서 나(부서: ${esc(me().dept || '아래에 입력한 부서')})를 추가해 달라고 요청하세요. 추가되면 이 화면에 바로 나타납니다. 내 차량이 따로 있으면 "새 차량 등록"을 누르세요.</span></div>`);
+  }
+  return `<span class="lbl">차량</span>${seg}${carFields()}<span class="tiny">공용 차량을 함께 쓸 예정이면 직접 등록하지 말고 "공동 사용 차량"에서 등록자가 추가해 주기를 기다리세요.</span>`;
+}
+function bindSetupCars() {
+  const box = document.getElementById('carSection'); if (!box) return;
+  box.querySelectorAll('[data-choice]').forEach((b) => b.onclick = () => { setupChoice = b.dataset.choice; box.innerHTML = setupCarsHtml(); bindSetupCars(); });
+  bindPlateCheck();
+}
+function refreshSetupCars() {
+  const box = document.getElementById('carSection'); if (!box) return;
+  const typing = setupChoice === 'new' && ['c-model', 'c-plate', 'c-odo'].some((id) => (document.getElementById(id) || {}).value);
+  if (typing) return;
+  if (setupChoice === 'new' && myCars().length) setupChoice = 'shared';
+  const keep = (document.getElementById('s-car') || {}).value;
+  box.innerHTML = setupCarsHtml(); bindSetupCars();
+  if (keep && document.getElementById('s-car')) document.getElementById('s-car').value = keep;
+}
 function vSetup() {
-  const mem = me(); const cars = myCars();
+  const mem = me();
   const wd = S.params.wd || workdays(mem);
   app.innerHTML = `<div class="wrap">
     <div><span class="tiny">처음 사용 설정</span><h1>내 차량과 출퇴근 거리를 등록해 주세요</h1><p class="sub" style="margin:6px 0 0">등록한 출퇴근 거리가 매일 운행 기록의 기본값이 됩니다. 나중에 설정에서 바꿀 수 있습니다.</p></div>
     <section class="card">
       <div class="row"><span class="lbl">사용자</span><b>${esc(nameOf(S.uid))}</b></div>
-      <div class="field"><label for="s-dept">부서</label><input class="input" id="s-dept" value="${esc(mem.dept || '')}" placeholder="예: 총무팀" maxlength="30"></div>
+      <div class="field"><label for="s-dept">부서</label><input class="input" id="s-dept" value="${esc(mem.dept || '')}" placeholder="예: 총무팀" maxlength="30"><span class="tiny">부서를 먼저 저장해 두면 차량 등록자가 공동 사용자 검색에서 나를 찾기 쉽습니다.</span></div>
+      <button type="button" class="btn small" id="s-dept-save" style="align-self:flex-start">부서만 먼저 저장</button>
     </section>
-    <section class="card">
-      <span class="lbl">차량</span>
-      ${cars.length ? `<div class="infobox">공동 사용자로 등록된 차량이 있습니다. 아래에서 기본 차량을 고르세요.</div>
-        <select class="input" id="s-car">${cars.map((c) => `<option value="${esc(c.key)}">${esc(carLabel(c))} (등록자 ${esc(nameOf(c.ownerId))})</option>`).join('')}</select>
-        <button type="button" class="btn" data-go="newCar" data-params='${JSON.stringify({ from: 'setup' })}'>다른 차량 새로 등록</button>` : carFields()}
-    </section>
+    <section class="card" id="carSection">${setupCarsHtml()}</section>
     <section class="card">
       <div class="field"><label for="s-commute">하루 출퇴근 거리 (왕복, km)</label><input class="input num" id="s-commute" inputmode="numeric" value="${esc(mem.commute ?? '')}" placeholder="예: 90"><span class="tiny">편도만 운행한 날은 기록 화면에서 조정합니다.</span></div>
       <fieldset style="border:0;margin:0;padding:0" class="field"><legend class="lbl" style="padding-bottom:6px">출근 요일 (일괄 입력과 미입력 확인에 사용)</legend><div class="dows">${[...DOW].map((x, i) => `<button type="button" data-wd="${i}" aria-pressed="${wd.includes(i)}">${x}</button>`).join('')}</div></fieldset>
@@ -604,28 +637,34 @@ function vSetup() {
     <p class="warnbox" id="s-err" hidden style="margin:0"></p>
     <button type="button" class="btn primary block" id="s-save">시작하기</button>
   </div>`;
-  bindCommon();
+  bindCommon(); bindSetupCars();
   let curWd = wd.slice();
   app.querySelectorAll('[data-wd]').forEach((b) => b.onclick = () => { const i = +b.dataset.wd; curWd = curWd.includes(i) ? curWd.filter((x) => x !== i) : [...curWd, i].sort(); b.setAttribute('aria-pressed', String(curWd.includes(i))); });
-  bindPlateCheck();
+  const err = document.getElementById('s-err'); const show = (m) => { err.textContent = m; err.hidden = !m; };
+  document.getElementById('s-dept-save').onclick = async () => {
+    const dept = document.getElementById('s-dept').value.trim(); if (!dept) return show('부서를 입력해 주세요.');
+    try { await retry(() => S.db.doc(`members/${S.uid}`).set(Object.assign({}, me(), { dept, setupDone: false, firstSeen: me().firstSeen || todayStr() }))); show(''); toast('부서를 저장했습니다'); } catch (x) { show('부서 저장 실패: ' + errMsg(x)); }
+  };
   document.getElementById('s-save').onclick = async (e) => {
-    const err = document.getElementById('s-err'); const show = (m) => { err.textContent = m; err.hidden = !m; };
     const dept = document.getElementById('s-dept').value.trim();
     const commute = int(document.getElementById('s-commute').value);
     if (!dept) return show('부서를 입력해 주세요.');
     if (!document.getElementById('s-commute').value.trim()) return show('출퇴근 거리를 입력해 주세요. 출퇴근에 쓰지 않으면 0을 입력하세요.');
     let carKey;
-    if (cars.length) carKey = document.getElementById('s-car').value;
-    else {
+    if (setupChoice === 'shared') {
+      const sel = document.getElementById('s-car');
+      if (!sel || !sel.value) return show('아직 나를 추가한 차량이 없습니다. 등록자의 추가를 기다리거나 "새 차량 등록"을 선택하세요.');
+      carKey = sel.value;
+    } else {
       const r = readCarFields(); if (r.error) return show(r.error);
       e.target.disabled = true;
-      try { carKey = await registerCar(r); } catch (x) { e.target.disabled = false; return show(errMsg(x)); }
+      try { carKey = await registerCar(r); } catch (x) { e.target.disabled = false; return show('차량 등록 실패: ' + errMsg(x)); }
     }
     e.target.disabled = true;
     try {
-      await retry(() => S.db.doc(`members/${S.uid}`).set({ dept, commute, workdays: curWd, defaultCar: carKey, setupDone: true, setupDate: mem.setupDate || todayStr(), firstSeen: mem.firstSeen || todayStr() }));
+      await retry(() => S.db.doc(`members/${S.uid}`).set({ dept, commute, workdays: curWd, defaultCar: carKey, setupDone: true, setupDate: me().setupDate || todayStr(), firstSeen: me().firstSeen || todayStr() }));
       toast('등록했습니다'); go('home');
-    } catch (x) { e.target.disabled = false; show(errMsg(x)); }
+    } catch (x) { e.target.disabled = false; show('내 정보 저장 실패: ' + errMsg(x)); }
   };
 }
 function carFields() {
@@ -651,10 +690,8 @@ function readCarFields() {
   return { model, plate, startOdo: int(odoRaw) };
 }
 async function registerCar({ model, plate, startOdo }) {
-  const carId = newId(); const ref = S.db.doc(`vehicles/${S.uid}`);
-  const car = { model, plate, startOdo, startDate: todayStr(), members: [], createdAt: new Date().toISOString() };
-  const snap = await retry(() => ref.get());
-  if (snap.exists) await retry(() => ref.update({ cars: { [carId]: car } })); else await retry(() => ref.set({ cars: { [carId]: car } }));
+  const carId = newId();
+  await retry(() => S.db.doc(`cars/${carId}`).set({ ownerId: S.uid, model, plate, startOdo, startDate: todayStr(), members: [], createdAt: new Date().toISOString() }));
   return S.uid + '~' + carId;
 }
 function vNewCar() {
@@ -684,7 +721,7 @@ function vSettings() {
     </section>
     <section class="card">
       <div class="row"><h2>내 차량</h2><button type="button" class="btn small" data-go="newCar">차량 추가 등록</button></div>
-      <div class="list">${cars.length ? cars.map((c) => `<div class="li"><span class="t"><b style="font-weight:500">${esc(carLabel(c))}</b><span class="tiny">${c.ownerId === S.uid ? '내가 최초 등록자' : '등록자 ' + esc(nameOf(c.ownerId))} · 사용자 ${c.members.length + 1}명</span></span>${c.ownerId === S.uid || S.isAdmin ? `<button type="button" class="btn small" data-go="carMembers" data-params='${JSON.stringify({ key: c.key })}'>공동 사용자</button>` : '<span class="badge gray">공동 사용자</span>'}</div>`).join('') : '<p class="sub" style="margin:0">등록된 차량이 없습니다.</p>'}</div>
+      <div class="list">${cars.length ? cars.map((c) => `<div class="li"><span class="t"><b style="font-weight:500">${esc(carLabel(c))}</b><span class="tiny">${c.ownerId === S.uid ? '내가 최초 등록자' : '공동 사용 · 등록자 ' + esc(nameOf(c.ownerId))} · 사용자 ${c.members.length + 1}명</span></span><button type="button" class="btn small" data-go="carMembers" data-params='${JSON.stringify({ key: c.key })}'>공동 사용자 관리</button></div>`).join('') : '<p class="sub" style="margin:0">등록된 차량이 없습니다.</p>'}</div>
     </section>
     <section class="card"><h2>내가 볼 수 있는 정보</h2><p class="sub" style="margin:0">${S.isAdmin ? '관리자 권한입니다. 모든 사용자의 운행 기록을 보고 고칠 수 있습니다.' : '내가 입력한 운행 기록만 볼 수 있습니다. 공용 차량은 마지막 계기판 숫자만 공유됩니다.'}</p></section>
   </div>${tabs('settings')}`;
@@ -701,13 +738,13 @@ function vSettings() {
 function vCarMembers() {
   const c = carByKey(S.params.key);
   if (!c) return go('settings');
-  const canManage = c.ownerId === S.uid || S.isAdmin;
+  const canManage = canManageCar(c);
   app.innerHTML = `<div class="wrap">
     ${topbar('공동 사용자', 'settings')}
-    <section class="card" style="gap:4px"><b>${esc(carLabel(c))}</b><span class="tiny">최초 등록자: ${esc(nameOf(c.ownerId))}${c.ownerId === S.uid ? ' (나)' : ''} · 등록자${S.isAdmin ? '와 관리자' : ''}만 공동 사용자를 추가·삭제할 수 있습니다</span></section>
+    <section class="card" style="gap:4px"><b>${esc(carLabel(c))}</b><span class="tiny">최초 등록자: ${esc(nameOf(c.ownerId))}${c.ownerId === S.uid ? ' (나)' : ''} · 이 차량의 사용자${S.isAdmin ? '와 관리자' : ''}는 누구나 공동 사용자를 추가·삭제할 수 있습니다 (최초 등록자는 삭제 불가)</span></section>
     ${canManage ? `<section class="card">
       <div class="field"><label for="q">사용자 검색</label><input class="input" id="q" type="search" placeholder="이름 또는 부서" autocomplete="off"></div>
-      <span class="tiny">${S.isAdmin ? '회사 구성원 전체에서 검색합니다.' : '운행일지를 한 번 이상 연 같은 회사 구성원이 검색됩니다.'}</span>
+      <span class="tiny">${S.isAdmin ? '운행일지를 연 사용자와 회사 구성원 전체에서 검색합니다.' : '운행일지를 한 번 이상 연 같은 회사 구성원이 검색됩니다.'} 검색어가 없으면 운행일지를 연 사용자 목록이 보입니다.</span>
       <div class="list" id="results"></div>
     </section>` : ''}
     <section class="card"><h2 id="mcount"></h2><div class="list" id="mlist"></div></section>
@@ -716,7 +753,7 @@ function vCarMembers() {
   bindCommon();
   let members = c.members.slice();
   const save = async (next) => {
-    try { await retry(() => S.db.doc(`vehicles/${c.ownerId}`).update({ cars: { [c.carId]: { members: next } } })); members = next; paintMembers(); runSearch(); toast('저장했습니다'); } catch (e) { toast(errMsg(e)); }
+    try { await saveCarMembers(c, next); members = next; paintMembers(); runSearch(); toast('저장했습니다'); } catch (e) { toast(errMsg(e)); }
   };
   function paintMembers() {
     document.getElementById('mcount').textContent = `이 차량 사용자 ${members.length + 1}명`;
@@ -729,21 +766,21 @@ function vCarMembers() {
   async function runSearch() {
     const qEl = document.getElementById('q'); if (!qEl) return;
     const q = qEl.value.trim(); const my = ++seq; const box = document.getElementById('results');
-    if (!q) { box.innerHTML = ''; return; }
     const hits = new Map();
+    const appUser = (id, m) => ({ id, name: S.names[id] || '', dept: m.dept || '', seen: m.firstSeen || '', app: true });
     for (const [id, m] of Object.entries(S.members)) {
       if (id === c.ownerId) continue;
-      if ((S.names[id] || '').includes(q) || String(m.dept || '').includes(q)) hits.set(id, { id, name: S.names[id] || '', dept: m.dept || '' });
+      if (!q || (S.names[id] || '').includes(q) || String(m.dept || '').includes(q)) hits.set(id, appUser(id, m));
     }
-    if (S.isAdmin) { try { const ps = await S.user.search(q); ps.forEach((p) => { if (p.id !== c.ownerId) { S.names[p.id] = p.name; if (!hits.has(p.id)) hits.set(p.id, { id: p.id, name: p.name, dept: (S.members[p.id] || {}).dept || '' }); } }); } catch (_) {} }
+    if (S.isAdmin && q) { try { const ps = await S.user.search(q); ps.forEach((p) => { if (p.id !== c.ownerId) { S.names[p.id] = p.name; if (!hits.has(p.id)) hits.set(p.id, { id: p.id, name: p.name, dept: (S.members[p.id] || {}).dept || '' }); } }); } catch (_) {} }
     if (my !== seq) return;
-    const list = [...hits.values()].filter((h) => h.name).slice(0, 12);
-    box.innerHTML = list.length ? list.map((h) => `<div class="li"><span class="t"><b style="font-weight:500"></b><span class="tiny"></span></span>${members.includes(h.id) ? '<span class="badge gray">등록됨</span>' : `<button type="button" class="btn small" data-add="${esc(h.id)}">추가</button>`}</div>`).join('') : '<p class="sub" style="margin:8px 0 0">검색 결과가 없습니다. 상대방이 운행일지를 먼저 한 번 열어야 합니다.</p>';
-    box.querySelectorAll('.li').forEach((li, i) => { li.querySelector('b').textContent = list[i].name; li.querySelector('.tiny').textContent = list[i].dept; });
-    box.querySelectorAll('[data-add]').forEach((b) => { const h = list.find((x) => x.id === b.dataset.add); b.setAttribute('aria-label', `${h.name} 추가`); b.onclick = () => save([...members, b.dataset.add]); });
+    const list = [...hits.values()].filter((h) => h.name || h.app).sort((a, b) => (b.app - a.app) || String(b.seen).localeCompare(String(a.seen))).slice(0, 20);
+    box.innerHTML = list.length ? list.map((h) => `<div class="li"><span class="t"><b style="font-weight:500"></b><span class="tiny"></span></span>${members.includes(h.id) ? '<span class="badge gray">등록됨</span>' : `<button type="button" class="btn small" data-add="${esc(h.id)}">추가</button>`}</div>`).join('') : '<p class="sub" style="margin:8px 0 0">검색 결과가 없습니다. 상대방이 운행일지를 먼저 한 번 열어야 목록에 나타납니다.</p>';
+    box.querySelectorAll('.li').forEach((li, i) => { const h = list[i]; li.querySelector('b').textContent = h.name || '이름 미확인 사용자'; li.querySelector('.tiny').textContent = [h.dept || '부서 미입력', h.app ? (h.seen ? `운행일지 첫 접속 ${h.seen}` : '운행일지 사용자') : '앱 미접속 · 회사 디렉터리'].join(' · '); });
+    box.querySelectorAll('[data-add]').forEach((b) => { const h = list.find((x) => x.id === b.dataset.add); b.setAttribute('aria-label', `${h.name || '이름 미확인 사용자'} 추가`); b.onclick = () => save([...members, b.dataset.add]); });
   }
   const q = document.getElementById('q'); if (q) q.addEventListener('input', runSearch);
-  paintMembers();
+  paintMembers(); runSearch();
 }
 
 /* ---------- EXPORT ---------- */
